@@ -1,6 +1,9 @@
-# Local private data & legacy exports (never commit)
+# Local private data, signing keys & legacy exports (never commit)
 /data/
 /index.html
+*.jks
+*.keystore
+keystore.properties
 
 # Node & Vite
 node_modules/
