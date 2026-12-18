@@ -1,0 +1,159 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Galeria de Livros Kindle+ (Firebase Spark)
+// ===============================================================
+//
+// All user data is strictly private and isolated under
+// `/users/{userId}/library/{docId}` with exactly 4 allowed
+// document IDs. No parent `/users/{userId}` document is used.
+// Client reads exclusively via single-document `onSnapshot(doc(...))`
+// (no collection `list` queries) and writes via `setDoc(ref, payload)`.
+//
+// Document: /users/{userId}/library/overrides
+// Fields (exact set required on create and update):
+//   - schemaVersion: int (required, immutable value == 1)
+//   - items: map (required, size <= 5000) - map of bookId -> override object
+//   - updatedAt: timestamp (required, == request.time via serverTimestamp())
+//
+// Document: /users/{userId}/library/custom_books
+// Fields (exact set required on create and update):
+//   - schemaVersion: int (required, immutable value == 1)
+//   - items: map (required, size <= 2000) - map of customId -> custom book object
+//   - updatedAt: timestamp (required, == request.time via serverTimestamp())
+//
+// Document: /users/{userId}/library/preferences
+// Fields (exact set required on create and update):
+//   - schemaVersion: int (required, immutable value == 1)
+//   - view: string (required, enum: 'gallery' | 'series')
+//   - sort: string (required, enum: 'author' | 'title' | 'date_desc' | 'date_asc' | 'rating_desc')
+//   - showAll: bool (required)
+//   - clientUpdatedAt: int | float (required, 0 <= val <= 8640000000000000)
+//   - updatedAt: timestamp (required, == request.time via serverTimestamp())
+//
+// Document: /users/{userId}/library/base_catalog
+// Purpose: Stores a user's private seeded base book catalog (for the existing
+// account only; other users won't have this document and start with 0 books).
+// Fields (exact set required on create and update):
+//   - schemaVersion: int (required, immutable value == 1)
+//   - items: list (required, size <= 2000) - array of book objects
+//   - updatedAt: timestamp (required, == request.time via serverTimestamp())
+//
+// Note: Firestore Rules CEL cannot iterate arbitrary keys/elements inside the
+// `items` maps or list; top-level key allowlists, map/list entry limits, and
+// Firestore's 1 MiB document size cap constrain payload growth.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the target userId path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Enforce exact field set (all required fields present, no extra fields)
+    function hasExactFields(data, fields) {
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
+    }
+
+    // Enforce strict integer schemaVersion == 1
+    function isValidSchemaVersion(data) {
+      return data.schemaVersion is int && data.schemaVersion == 1;
+    }
+
+    // Enforce server-generated timestamp (client must send serverTimestamp())
+    function isServerTimestamp(ts) {
+      return ts is timestamp && ts == request.time;
+    }
+
+    // Enforce finite non-negative JS epoch milliseconds (rejects negative, NaN, Infinity)
+    function isValidClientEpochMs(val) {
+      return (val is int || val is float) && val >= 0 && val <= 8640000000000000;
+    }
+
+    // ===============================================================
+    // Domain Validators (called in BOTH create and update)
+    // ===============================================================
+
+    function isValidOverridesDoc(data) {
+      return hasExactFields(data, ['schemaVersion', 'items', 'updatedAt'])
+        && isValidSchemaVersion(data)
+        && data.items is map
+        && data.items.size() <= 5000
+        && isServerTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomBooksDoc(data) {
+      return hasExactFields(data, ['schemaVersion', 'items', 'updatedAt'])
+        && isValidSchemaVersion(data)
+        && data.items is map
+        && data.items.size() <= 2000
+        && isServerTimestamp(data.updatedAt);
+    }
+
+    function isValidPreferencesDoc(data) {
+      return hasExactFields(data, ['schemaVersion', 'view', 'sort', 'showAll', 'clientUpdatedAt', 'updatedAt'])
+        && isValidSchemaVersion(data)
+        && data.view is string && data.view in ['gallery', 'series']
+        && data.sort is string && data.sort in ['author', 'title', 'date_desc', 'date_asc', 'rating_desc']
+        && data.showAll is bool
+        && isValidClientEpochMs(data.clientUpdatedAt)
+        && isServerTimestamp(data.updatedAt);
+    }
+
+    function isValidBaseCatalogDoc(data) {
+      return hasExactFields(data, ['schemaVersion', 'items', 'updatedAt'])
+        && isValidSchemaVersion(data)
+        && data.items is list
+        && data.items.size() <= 2000
+        && isServerTimestamp(data.updatedAt);
+    }
+
+    // ===============================================================
+    // User Library Sync Documents (Exact Document Paths Only)
+    // ===============================================================
+
+    match /users/{userId}/library/overrides {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidOverridesDoc(request.resource.data);
+      allow update: if isOwner(userId) && isValidOverridesDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/library/custom_books {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidCustomBooksDoc(request.resource.data);
+      allow update: if isOwner(userId) && isValidCustomBooksDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/library/preferences {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidPreferencesDoc(request.resource.data);
+      allow update: if isOwner(userId) && isValidPreferencesDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/library/base_catalog {
+      allow get: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidBaseCatalogDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny everything else (including collection list queries and all other paths)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

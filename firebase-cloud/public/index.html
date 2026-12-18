@@ -1,0 +1,4329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5efe6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161311">
+  <script>
+    try {
+      var savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch (e) {}
+  </script>
+  <title>Galeria de Livros Kindle+ — Sincronização na Nuvem (Firebase Spark)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-page: #f5efe6;
+      --bg-surface: #ffffff;
+      --bg-subtle: #efe7da;
+      --bg-card-tint: #fdfaf6;
+      --bg-header: #3e2523;
+      --bg-header-ink: #ffffff;
+      --ink-primary: #1f1b18;
+      --ink-secondary: #5c534a;
+      --ink-muted: #84786b;
+      --accent: #7c4a22;
+      --accent-hover: #5f3717;
+      --accent-ink: #ffffff;
+      --accent-soft: #f2e5d5;
+      --border: #dfd4c3;
+      --border-subtle: #f0e8dc;
+      --border-hover: #c8b69c;
+      --green-bg: #e6f3ea;
+      --green-ink: #1e6b3a;
+      --green-border: #b7dec3;
+      --blue-bg: #e5eff9;
+      --blue-ink: #1c4d7c;
+      --blue-border: #b9d3ee;
+      --amber-bg: #fdf1dc;
+      --amber-ink: #8a5308;
+      --amber-border: #e8cfa0;
+      --purple-bg: #efe8f8;
+      --purple-ink: #5a3488;
+      --red-bg: #fbe9e7;
+      --red-ink: #a62b22;
+      --red-border: #e6b8b3;
+      --star-empty: #c8bba9;
+      --star-gold: #c98a12;
+      --shadow-sm: 0 2px 8px rgba(45, 29, 18, 0.06);
+      --shadow-md: 0 8px 24px rgba(45, 29, 18, 0.12);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-pill: 999px;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+      accent-color: var(--accent);
+      scrollbar-color: var(--ink-muted) var(--bg-subtle);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+        --bg-page: #161311;
+        --bg-surface: #211c19;
+        --bg-subtle: #2b2420;
+        --bg-card-tint: #1b1714;
+        --bg-header: #d89b62;
+        --bg-header-ink: #1b130e;
+        --ink-primary: #f2ebe1;
+        --ink-secondary: #bfb4a7;
+        --ink-muted: #96897b;
+        --accent: #d49456;
+        --accent-hover: #e4a96e;
+        --accent-ink: #1a110a;
+        --accent-soft: #34271e;
+        --border: #3a312b;
+        --border-subtle: #2e2722;
+        --border-hover: #5c4b3f;
+        --green-bg: #1a3324;
+        --green-ink: #8be0a8;
+        --green-border: #2a553c;
+        --blue-bg: #192a3d;
+        --blue-ink: #8cc2ff;
+        --blue-border: #294666;
+        --amber-bg: #362814;
+        --amber-ink: #f6c473;
+        --amber-border: #5a4220;
+        --purple-bg: #2c203b;
+        --purple-ink: #cca7f7;
+        --red-bg: #3b1c1c;
+        --red-ink: #f59090;
+        --red-border: #632f2f;
+        --star-empty: #5a4f46;
+        --star-gold: #f0b63a;
+        --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      --bg-page: #161311;
+      --bg-surface: #211c19;
+      --bg-subtle: #2b2420;
+      --bg-card-tint: #1b1714;
+      --bg-header: #d89b62;
+      --bg-header-ink: #1b130e;
+      --ink-primary: #f2ebe1;
+      --ink-secondary: #bfb4a7;
+      --ink-muted: #96897b;
+      --accent: #d49456;
+      --accent-hover: #e4a96e;
+      --accent-ink: #1a110a;
+      --accent-soft: #34271e;
+      --border: #3a312b;
+      --border-subtle: #2e2722;
+      --border-hover: #5c4b3f;
+      --green-bg: #1a3324;
+      --green-ink: #8be0a8;
+      --green-border: #2a553c;
+      --blue-bg: #192a3d;
+      --blue-ink: #8cc2ff;
+      --blue-border: #294666;
+      --amber-bg: #362814;
+      --amber-ink: #f6c473;
+      --amber-border: #5a4220;
+      --purple-bg: #2c203b;
+      --purple-ink: #cca7f7;
+      --red-bg: #3b1c1c;
+      --red-ink: #f59090;
+      --red-border: #632f2f;
+      --star-empty: #5a4f46;
+      --star-gold: #f0b63a;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg-page: light-dark(#f5efe6, #161311);
+        --bg-surface: light-dark(#ffffff, #211c19);
+        --bg-subtle: light-dark(#efe7da, #2b2420);
+        --bg-card-tint: light-dark(#fdfaf6, #1b1714);
+        --bg-header: light-dark(#3e2523, #d89b62);
+        --bg-header-ink: light-dark(#ffffff, #1b130e);
+        --ink-primary: light-dark(#1f1b18, #f2ebe1);
+        --ink-secondary: light-dark(#5c534a, #bfb4a7);
+        --ink-muted: light-dark(#84786b, #96897b);
+        --accent: light-dark(#7c4a22, #d49456);
+        --accent-hover: light-dark(#5f3717, #e4a96e);
+        --accent-ink: light-dark(#ffffff, #1a110a);
+        --accent-soft: light-dark(#f2e5d5, #34271e);
+        --border: light-dark(#dfd4c3, #3a312b);
+        --border-subtle: light-dark(#f0e8dc, #2e2722);
+        --border-hover: light-dark(#c8b69c, #5c4b3f);
+        --green-bg: light-dark(#e6f3ea, #1a3324);
+        --green-ink: light-dark(#1e6b3a, #8be0a8);
+        --green-border: light-dark(#b7dec3, #2a553c);
+        --blue-bg: light-dark(#e5eff9, #192a3d);
+        --blue-ink: light-dark(#1c4d7c, #8cc2ff);
+        --blue-border: light-dark(#b9d3ee, #294666);
+        --amber-bg: light-dark(#fdf1dc, #362814);
+        --amber-ink: light-dark(#8a5308, #f6c473);
+        --amber-border: light-dark(#e8cfa0, #5a4220);
+        --purple-bg: light-dark(#efe8f8, #2c203b);
+        --purple-ink: light-dark(#5a3488, #cca7f7);
+        --red-bg: light-dark(#fbe9e7, #3b1c1c);
+        --red-ink: light-dark(#a62b22, #f59090);
+        --red-border: light-dark(#e6b8b3, #632f2f);
+        --star-empty: light-dark(#c8bba9, #5a4f46);
+        --star-gold: light-dark(#c98a12, #f0b63a);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-kicker {
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger,
+    .sync-pill,
+    .sheet-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-primary {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary,
+    .sheet-link {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+    }
+    .btn-secondary:hover,
+    .sheet-link:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn-danger {
+      border: 1px solid var(--red-border);
+      background: var(--red-bg);
+      color: var(--red-ink);
+    }
+    .btn-danger:hover { background: var(--red-ink); color: var(--accent-ink); border-color: var(--red-ink); }
+
+    /* Cloud Sync Status Pill */
+    .sync-pill {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      border-radius: var(--radius-pill);
+      padding: 7px 14px;
+    }
+    .sync-pill:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .sync-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    .sync-pill[data-state="synced"] {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+      color: var(--green-ink);
+    }
+    .sync-pill[data-state="synced"] .sync-dot { background: #1e8e3e; }
+
+    .sync-pill[data-state="syncing"] {
+      border-color: var(--blue-border);
+      background: var(--blue-bg);
+      color: var(--blue-ink);
+    }
+    .sync-pill[data-state="syncing"] .sync-dot {
+      background: #1a73e8;
+      animation: pulseDot 1s ease-in-out infinite;
+    }
+
+    .sync-pill[data-state="offline"],
+    .sync-pill[data-state="local"] {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+    }
+    .sync-pill[data-state="offline"] .sync-dot,
+    .sync-pill[data-state="local"] .sync-dot { background: #d08814; }
+
+    .sync-pill[data-state="error"] {
+      border-color: var(--red-border);
+      background: var(--red-bg);
+      color: var(--red-ink);
+    }
+    .sync-pill[data-state="error"] .sync-dot { background: #c53929; }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    /* Filters bar */
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(210px, 1.4fr) repeat(4, minmax(145px, 1fr)) auto;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    @media (max-width: 1120px) {
+      .controls { grid-template-columns: repeat(3, 1fr); }
+      .search-wrap { grid-column: 1 / -1; }
+    }
+    @media (max-width: 680px) {
+      .controls { grid-template-columns: 1fr 1fr; }
+    }
+
+    .search-wrap { position: relative; }
+    .search-wrap input,
+    .controls select,
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      padding: 0 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .search-wrap input,
+    .controls select,
+    .field input,
+    .field select { height: 40px; }
+    .field textarea {
+      padding: 10px 12px;
+      min-height: 82px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .search-wrap input { padding-left: 36px; }
+    .search-wrap input:focus,
+    .controls select:focus,
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124, 74, 34, 0.14);
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+      font-size: 0.95rem;
+    }
+
+    .btn-reset {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-reset:hover { background: var(--accent-soft); color: var(--accent); }
+
+    /* Status & pagination strip */
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--bg-header);
+      color: var(--bg-header-ink);
+      border-color: var(--bg-header);
+    }
+
+    /* Book Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 20px;
+    }
+
+    .book-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      position: relative;
+    }
+    .book-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-hover);
+    }
+
+    .card-open-btn {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      width: 100%;
+    }
+    .card-open-btn:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: -3px;
+    }
+
+    .cover-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: #2c2420;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cover-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .book-card:hover .cover-stage img {
+      transform: scale(1.03);
+    }
+
+    .cover-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #fff;
+      background: var(--fallback-bg, #4a2c2a);
+    }
+    .cover-fallback-title {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .cover-fallback-author {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      padding-top: 8px;
+    }
+
+    .badge-overlay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      backdrop-filter: blur(6px);
+      background: rgba(24, 18, 14, 0.76);
+      color: #fff;
+      max-width: 72%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge-vol {
+      background: rgba(124, 74, 34, 0.92);
+      flex-shrink: 0;
+    }
+    .badge-rating {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      background: rgba(24, 18, 14, 0.82);
+      color: #ffd166;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .badge-link {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      background: rgba(24, 18, 14, 0.82);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .links-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .links-list { display: flex; flex-direction: column; gap: 6px; }
+    .link-chip-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    .book-hyperlink {
+      flex: 1;
+      min-width: 0;
+      color: var(--accent);
+      font-size: 0.83rem;
+      font-weight: 600;
+      text-decoration: underline;
+      word-break: break-all;
+    }
+    .book-hyperlink:hover { color: var(--accent-hover); }
+    .link-remove-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .link-remove-btn:hover { background: var(--red-bg); color: var(--red-ink); }
+    .link-add-row { display: flex; gap: 6px; }
+    .link-add-row input {
+      flex: 1;
+      min-width: 0;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      padding: 0 10px;
+      font-size: 0.84rem;
+    }
+
+    .card-body {
+      padding: 12px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .card-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-author {
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-footer {
+      padding: 8px 14px 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .card-footer-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-fav-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 1rem;
+      line-height: 1;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+    .card-fav-btn:hover { background: var(--accent-soft); color: var(--star-gold); }
+    .card-fav-btn[aria-pressed="true"] { color: var(--star-gold); }
+
+    .status-pill {
+      background: var(--green-bg);
+      color: var(--green-ink);
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+    .status-pill[data-status="Lendo"] { background: var(--blue-bg); color: var(--blue-ink); }
+    .status-pill[data-status="Quero ler"] { background: var(--amber-bg); color: var(--amber-ink); }
+    .status-pill[data-status="Lido"] { background: var(--purple-bg); color: var(--purple-ink); }
+    .status-pill[data-status="Emprestado"] { background: var(--red-bg); color: var(--red-ink); }
+
+    /* Series View */
+    .series-group {
+      margin-bottom: 28px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .series-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--bg-subtle);
+    }
+    .series-header h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      color: var(--bg-header);
+    }
+    .series-count {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 28px;
+    }
+    .pagination button {
+      min-width: 38px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .pagination button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pagination button.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    /* Native Modal Dialogs (Modern Web Guidance) */
+    dialog {
+      border: none;
+      border-radius: 16px;
+      padding: 0;
+      width: calc(100vw - 32px);
+      max-height: calc(100vh - 32px);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      box-shadow: 0 24px 60px rgba(24, 15, 10, 0.35);
+      overflow: auto;
+    }
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog::backdrop {
+      background-color: rgba(24, 15, 10, 0.62);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    dialog#bookModal { max-width: 780px; }
+    dialog#discoverModal { max-width: 780px; }
+    dialog#addBookModal { max-width: 640px; }
+    dialog#cloudModal { max-width: 660px; }
+    dialog#confirmModal { max-width: 440px; }
+
+    .modal-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 24px;
+      padding: 24px;
+    }
+    @media (max-width: 660px) {
+      .modal-layout { grid-template-columns: 1fr; }
+    }
+
+    .modal-pane {
+      padding: 22px 24px 24px;
+    }
+
+    .modal-cover {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #2c2420;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .modal-info {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .modal-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.32rem;
+      line-height: 1.28;
+    }
+    .modal-close-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.05rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    .modal-close-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+    .modal-dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 14px;
+      margin: 2px 0;
+      font-size: 0.9rem;
+    }
+    .modal-dl dt { color: var(--ink-muted); font-weight: 600; }
+    .modal-dl dd { margin: 0; color: var(--ink-primary); }
+
+    .personal-panel {
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .personal-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stars-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .star-btn {
+      border: none;
+      background: transparent;
+      color: var(--star-empty);
+      font-size: 1.35rem;
+      line-height: 1;
+      padding: 2px 3px;
+      cursor: pointer;
+    }
+    .star-btn.filled,
+    .star-btn:hover { color: var(--star-gold); }
+
+    .modal-actions {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .modal-action-btn {
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
+    .modal-action-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .modal-action-btn.discover-cta {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .modal-action-btn.discover-cta:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .series-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .series-next-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .series-next-btn:hover {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .discover-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .discover-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .discover-row input {
+      flex: 1;
+      height: 40px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      padding: 0 12px;
+      font-size: 0.9rem;
+    }
+    .discover-results {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+    .discover-card {
+      display: grid;
+      grid-template-columns: 56px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+    @media (max-width: 560px) {
+      .discover-card { grid-template-columns: 52px 1fr; }
+      .discover-card-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    }
+    .discover-thumb {
+      width: 56px;
+      height: 82px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #2c2420;
+    }
+    .discover-thumb-empty {
+      width: 56px;
+      height: 82px;
+      border-radius: 6px;
+      background: var(--bg-header);
+      color: var(--bg-header-ink);
+      font-size: 0.65rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 4px;
+    }
+    .discover-meta { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .discover-title { font-family: var(--font-serif); font-weight: 700; font-size: 0.94rem; }
+    .discover-author { font-size: 0.82rem; color: var(--ink-secondary); }
+    .discover-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .discover-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .discover-tag.in-gallery { background: var(--green-bg); color: var(--green-ink); }
+    .discover-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Form grids */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+    .field-hint {
+      font-size: 0.77rem;
+      color: var(--ink-muted);
+    }
+
+    /* Cloud Sync Modal */
+    .cloud-section {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      margin-top: 14px;
+      background: var(--bg-card-tint);
+    }
+    .cloud-section h2 {
+      margin: 0 0 8px;
+      font-size: 0.96rem;
+      color: var(--bg-header);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+    .alert-box.warn { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-ink); }
+    .alert-box.error { background: var(--red-bg); border-color: var(--red-border); color: var(--red-ink); }
+    .alert-box.ok { background: var(--green-bg); border-color: var(--green-border); color: var(--green-ink); }
+
+    .quota-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 520px) {
+      .quota-grid { grid-template-columns: 1fr; }
+    }
+    .quota-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .quota-label { font-size: 0.73rem; color: var(--ink-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .quota-val { font-size: 1rem; font-weight: 700; color: var(--ink-primary); margin-top: 2px; }
+
+    .progress-track {
+      height: 7px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .auth-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .divider-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-muted);
+      font-size: 0.78rem;
+      margin: 12px 0;
+    }
+    .divider-text::before,
+    .divider-text::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .cover-preview-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .cover-preview-thumb {
+      width: 72px;
+      aspect-ratio: 2 / 3;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #2c2420;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: #d6c8b8;
+      font-size: 0.7rem;
+      text-align: center;
+      padding: 4px;
+    }
+    .cover-preview-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .empty-state {
+      text-align: center;
+      padding: 64px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-lg);
+      color: var(--ink-secondary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 9999;
+      background: var(--bg-header);
+      color: var(--bg-header-ink);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      font-size: 0.86rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: min(360px, calc(100vw - 40px));
+    }
+
+    .theme-toggle-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 0;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .theme-toggle-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .theme-opt-to-light { display: none; }
+    .theme-opt-to-dark { display: inline; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-to-dark { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-opt-to-light { display: inline; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-to-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-to-light { display: inline; }
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Fanfic & Chapter Tracking UI */
+    .btn-fanfic {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--purple-ink);
+      background: var(--purple-bg);
+      color: var(--purple-ink);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .btn-fanfic:hover {
+      background: var(--purple-ink);
+      color: #fff;
+    }
+    .badge-platform {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      padding: 3px 7px;
+      border-radius: 6px;
+      color: #fff;
+      flex-shrink: 0;
+      backdrop-filter: blur(6px);
+    }
+    .badge-platform.platform-sh { background: rgba(24, 100, 130, 0.92); }
+    .badge-platform.platform-ao3 { background: rgba(153, 0, 0, 0.92); }
+    .badge-platform.platform-fic { background: rgba(90, 52, 136, 0.92); }
+
+    .card-chapter-row {
+      padding: 6px 12px 7px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-page);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .card-chapter-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .card-chapter-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-chapter-label.caught-up { color: var(--green-ink); }
+    .card-chap-inc-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--accent);
+      font-family: var(--font-sans);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      flex-shrink: 0;
+      line-height: 1.3;
+    }
+    .card-chap-inc-btn:hover {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .card-chap-progress,
+    .chapter-tracker-progress {
+      width: 100%;
+      height: 5px;
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-subtle);
+      display: block;
+    }
+    .chapter-tracker-progress { height: 7px; }
+    .card-chap-progress::-webkit-progress-bar,
+    .chapter-tracker-progress::-webkit-progress-bar { background: var(--bg-subtle); border-radius: 999px; }
+    .card-chap-progress::-webkit-progress-value,
+    .chapter-tracker-progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
+    .card-chap-progress::-moz-progress-bar,
+    .chapter-tracker-progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+    .card-chap-progress.caught-up::-webkit-progress-value,
+    .chapter-tracker-progress.caught-up::-webkit-progress-value { background: var(--green-ink); }
+    .card-chap-progress.caught-up::-moz-progress-bar,
+    .chapter-tracker-progress.caught-up::-moz-progress-bar { background: var(--green-ink); }
+
+    .chapter-form-box {
+      grid-column: 1 / -1;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .chapter-form-head {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .chapter-form-hint {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+    .fanfic-quick-hint {
+      font-size: 0.77rem;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+    .fanfic-quick-hint.ok {
+      color: var(--green-ink);
+      font-weight: 600;
+    }
+
+    .chapter-tracker {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .chapter-tracker-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .chapter-tracker-title {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+    .chapter-tracker-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--blue-bg);
+      color: var(--blue-ink);
+    }
+    .chapter-tracker-pill.caught-up {
+      background: var(--green-bg);
+      color: var(--green-ink);
+    }
+    .chapter-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .chap-step-btn {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .chap-step-btn:hover {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .chap-num-input {
+      width: 72px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 0 6px;
+    }
+    .chap-sep {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .chapter-quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="brand-kicker" id="statsKicker">FIREBASE SPARK CLOUD SYNC</div>
+        <h1>Galeria de Livros Kindle+</h1>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="theme-toggle-btn" id="btnThemeToggle" title="Alternar tema claro/escuro">
+          <span class="theme-opt-to-dark" aria-hidden="true">🌙</span>
+          <span class="theme-opt-to-dark sr-only">Ativar modo escuro</span>
+          <span class="theme-opt-to-light" aria-hidden="true">☀️</span>
+          <span class="theme-opt-to-light sr-only">Ativar modo claro</span>
+        </button>
+        <button type="button" class="sync-pill" id="btnCloudSync" data-state="local" title="Abrir sincronização na nuvem (Firebase Spark)">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="syncPillLabel">Local · Configurar nuvem</span>
+        </button>
+        <button type="button" class="btn-primary" id="btnAddBook">+ Novo Livro</button>
+        <button type="button" class="btn-fanfic" id="btnAddFanfic" title="Adicionar fanfic do Scribble Hub ou AO3">+ Fanfic</button>
+        <div class="segmented" role="group" aria-label="Modo de visualização">
+          <button type="button" id="btnViewGallery" aria-pressed="true">Galeria</button>
+          <button type="button" id="btnViewSeries" aria-pressed="false">Por Série</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Filtros da galeria">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" id="searchInput" placeholder="Buscar por título, autor, série ou notas…" autocomplete="off">
+      </div>
+      <select id="authorFilter" aria-label="Filtrar por autor">
+        <option value="">Todos os Autores</option>
+      </select>
+      <select id="seriesFilter" aria-label="Filtrar por série">
+        <option value="">Todas as Séries</option>
+      </select>
+      <select id="statusFilter" aria-label="Filtrar por status">
+        <option value="">Todos os Status</option>
+        <option value="Devolvido">Devolvido</option>
+        <option value="Lendo">Lendo</option>
+        <option value="Quero ler">Quero ler</option>
+        <option value="Lido">Lido</option>
+        <option value="Emprestado">Emprestado</option>
+      </select>
+      <select id="sortSelect" aria-label="Ordenar livros">
+        <option value="author">Ordenar: Autor (A–Z)</option>
+        <option value="title">Ordenar: Título (A–Z)</option>
+        <option value="date_desc">Ordenar: Mais recentes</option>
+        <option value="date_asc">Ordenar: Mais antigos</option>
+        <option value="rating_desc">Ordenar: Melhor avaliados</option>
+      </select>
+      <button type="button" class="btn-reset" id="btnReset">Limpar</button>
+    </section>
+
+    <div class="meta-strip">
+      <div id="resultSummary">Mostrando livros</div>
+      <div class="chips" role="group" aria-label="Filtros rápidos">
+        <button type="button" class="chip" id="chipAll" aria-pressed="true">Todos</button>
+        <button type="button" class="chip" id="chipFanfics" aria-pressed="false">Fanfics (0)</button>
+        <button type="button" class="chip" id="chipFavorites" aria-pressed="false">★ Favoritos (0)</button>
+        <button type="button" class="chip" id="chipWithCover" aria-pressed="false">Com capa</button>
+        <button type="button" class="chip" id="chipNoCover" aria-pressed="false">Sem capa</button>
+        <button type="button" class="chip" id="chipShowAll" aria-pressed="false">Mostrar todos sem paginação</button>
+      </div>
+    </div>
+
+    <main id="contentArea"></main>
+    <nav class="pagination" id="paginationBar" aria-label="Paginação"></nav>
+  </div>
+
+  <!-- Book Detail / Edit Modal -->
+  <dialog id="bookModal" closedby="any" aria-labelledby="modalTitle">
+    <div id="modalBody"></div>
+  </dialog>
+
+  <!-- Discover Next in Series / More by Author Modal -->
+  <dialog id="discoverModal" closedby="any" aria-labelledby="discoverTitle">
+    <div class="modal-pane">
+      <div class="modal-header-row">
+        <div>
+          <div class="brand-kicker" id="discoverKicker">DESCOBRIR ONLINE</div>
+          <h1 class="modal-title" id="discoverTitle">Buscar Próximo Livro</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="modal-close-btn" aria-label="Fechar descoberta">✕</button>
+        </form>
+      </div>
+      <div class="discover-toolbar">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;font-weight:700;color:var(--ink-secondary);">
+          Adicionar como:
+          <select id="discoverDefaultStatus" style="height:34px;border-radius:8px;border:1px solid var(--border);background:var(--bg-surface);color:var(--ink-primary);padding:0 8px;">
+            <option value="Quero ler" selected>Quero ler</option>
+            <option value="Lendo">Lendo</option>
+            <option value="Devolvido">Devolvido</option>
+            <option value="Lido">Lido</option>
+          </select>
+        </label>
+        <div id="discoverExternalLinks" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+      <form id="discoverSearchForm" class="discover-row">
+        <input type="search" id="discoverQuery" placeholder="Refinar busca por série, volume ou autor…" autocomplete="off">
+        <button type="submit" class="btn-primary" id="btnRunDiscover">Buscar</button>
+      </form>
+      <div id="discoverStatus" style="font-size:0.83rem;color:var(--ink-secondary);margin-top:8px;" aria-live="polite"></div>
+      <div id="discoverResults" class="discover-results"></div>
+    </div>
+  </dialog>
+
+  <!-- Add New Book Modal -->
+  <dialog id="addBookModal" closedby="closerequest" aria-labelledby="addBookTitle">
+    <div class="modal-pane">
+      <div class="modal-header-row">
+        <h1 class="modal-title" id="addBookTitle">Adicionar Novo Livro</h1>
+        <form method="dialog">
+          <button type="submit" class="modal-close-btn" aria-label="Fechar">✕</button>
+        </form>
+      </div>
+      <form id="addBookForm" class="form-grid">
+        <div class="field">
+          <label for="addOrigin">Tipo / Plataforma</label>
+          <select id="addOrigin" name="origin">
+            <option value="book">Livro</option>
+            <option value="scribblehub">Fanfic · Scribble Hub</option>
+            <option value="ao3">Fanfic · AO3</option>
+            <option value="fanfic">Fanfic · Outro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addSourceUrl">URL da Obra / Fanfic (Scribble Hub ou AO3)</label>
+          <input id="addSourceUrl" name="sourceUrl" type="url" placeholder="https://www.scribblehub.com/series/… ou https://archiveofourown.org/works/…">
+          <div id="addUrlHint" class="fanfic-quick-hint">Cole um link do Scribble Hub ou AO3 para detectar automaticamente a plataforma.</div>
+        </div>
+        <div class="field full">
+          <label for="addTitle">Título *</label>
+          <input id="addTitle" name="title" required autocomplete="off" autofocus placeholder="Ex.: O Nome do Vento ou título da fanfic">
+        </div>
+        <div class="field">
+          <label for="addAuthor">Autor *</label>
+          <input id="addAuthor" name="author" required autocomplete="off" placeholder="Ex.: Patrick Rothfuss">
+        </div>
+        <div class="field">
+          <label for="addStatus">Status</label>
+          <select id="addStatus" name="status">
+            <option value="Quero ler">Quero ler</option>
+            <option value="Lendo">Lendo</option>
+            <option value="Lido">Lido</option>
+            <option value="Devolvido">Devolvido</option>
+            <option value="Emprestado">Emprestado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addSeries">Série / Fandom</label>
+          <input id="addSeries" name="series" autocomplete="off" placeholder="Avulso ou Fandom">
+        </div>
+        <div class="field">
+          <label for="addVolume">Volume</label>
+          <input id="addVolume" name="volume" autocomplete="off" placeholder="Ex.: 1">
+        </div>
+        <div class="chapter-form-box">
+          <div class="chapter-form-head">
+            <span>Progresso de Capítulos (Fanfic / Webnovel)</span>
+            <span class="chapter-form-hint">Marque até qual capítulo você já leu</span>
+          </div>
+          <div class="field">
+            <label for="addReadChapter">Já lido até o capítulo</label>
+            <input id="addReadChapter" name="readChapter" type="number" min="0" step="any" inputmode="decimal" placeholder="Ex.: 15">
+          </div>
+          <div class="field">
+            <label for="addTotalChapters">Total de capítulos (opcional)</label>
+            <input id="addTotalChapters" name="totalChapters" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 48">
+          </div>
+        </div>
+        <div class="field">
+          <label for="addDateIso">Data</label>
+          <input id="addDateIso" name="dateIso" type="date">
+        </div>
+        <div class="field">
+          <label for="addCover">URL da Capa (HTTPS)</label>
+          <input id="addCover" name="cover" type="url" placeholder="https://...">
+        </div>
+        <div class="field full">
+          <label for="addCustomLink">Links (opcional — cada URL vira um hiperlink clicável)</label>
+          <textarea id="addCustomLink" name="customLink" style="min-height:58px;" placeholder="Cole um ou mais links (https://…)"></textarea>
+        </div>
+        <div class="field full">
+          <div class="cover-preview-row">
+            <div class="cover-preview-thumb" id="addCoverPreview">Sem capa</div>
+            <div style="flex:1">
+              <label for="addNotes" style="display:block;font-size:0.82rem;font-weight:700;color:var(--ink-secondary);margin-bottom:5px;">Notas pessoais</label>
+              <textarea id="addNotes" name="notes" placeholder="Comentários, citações ou lembretes sobre este livro…"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions full" style="grid-column:1 / -1; justify-content:flex-end;">
+          <button type="button" class="btn-secondary" id="btnCancelAdd">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Livro</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Cloud Sync & Account Modal (Firebase Spark Tier) -->
+  <dialog id="cloudModal" closedby="any" aria-labelledby="cloudModalTitle">
+    <div class="modal-pane">
+      <div class="modal-header-row">
+        <div>
+          <h1 class="modal-title" id="cloudModalTitle">Sincronização na Nuvem · Firebase Spark</h1>
+          <div style="font-size:0.83rem;color:var(--ink-secondary);margin-top:2px;">
+            100% gratuito (Auth + Firestore + Hosting · sem Cloud Functions nem Storage)
+          </div>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="modal-close-btn" aria-label="Fechar">✕</button>
+        </form>
+      </div>
+
+      <div id="cloudProtocolWarn" class="alert-box warn" hidden>
+        <strong>Modo arquivo local (file://):</strong> suas edições já são salvas automaticamente neste navegador. Para ativar login e sincronização em tempo real com o Firebase, abra via servidor local (<code>python -m http.server 8080</code> na pasta <code>firebase-cloud/public</code>) ou publique no <strong>Firebase Hosting</strong>.
+      </div>
+
+      <div id="cloudFeedback" class="alert-box" hidden></div>
+
+      <!-- Auth / Account Section -->
+      <section class="cloud-section" id="cloudAuthSection" hidden>
+        <h2>
+          <span>Conta e Sincronização</span>
+          <span id="cloudProjectBadge" style="font-size:0.76rem;color:var(--ink-muted);font-weight:600;"></span>
+        </h2>
+
+        <div id="signedOutView">
+          <p style="margin:0 0 10px;font-size:0.85rem;color:var(--ink-secondary);">
+            Entre para sincronizar favoritos, status, notas, avaliações e livros adicionados entre celular e computador em tempo real.
+          </p>
+          <div class="auth-row">
+            <button type="button" class="btn-primary" id="btnSignInGoogle">Entrar com Google</button>
+            <button type="button" class="btn-secondary" id="btnEditConfig">Trocar projeto Firebase</button>
+          </div>
+
+          <div class="divider-text">ou com e-mail e senha</div>
+
+          <form id="emailAuthForm" class="form-grid" style="margin-top:0;">
+            <div class="field">
+              <label for="authEmail">E-mail</label>
+              <input id="authEmail" type="email" required autocomplete="email" placeholder="voce@exemplo.com">
+            </div>
+            <div class="field">
+              <label for="authPassword">Senha</label>
+              <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
+            </div>
+            <div class="auth-row" style="grid-column:1 / -1; margin-top:0;">
+              <button type="submit" class="btn-primary" data-auth-mode="signin">Entrar</button>
+              <button type="button" class="btn-secondary" id="btnSignUpEmail">Criar conta</button>
+              <button type="button" class="btn-secondary" id="btnResetPassword">Esqueci a senha</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="signedInView" hidden>
+          <div class="auth-row" style="justify-content:space-between;">
+            <div class="user-chip">
+              <div class="user-avatar" id="userAvatar">U</div>
+              <div>
+                <div id="userName" style="font-weight:700;">Usuário</div>
+                <div id="userEmail" style="font-size:0.78rem;color:var(--ink-muted);">—</div>
+              </div>
+            </div>
+            <div class="auth-row" style="margin-top:0;">
+              <button type="button" class="btn-secondary" id="btnForceSync">Sincronizar agora</button>
+              <button type="button" class="btn-danger" id="btnSignOut">Sair</button>
+            </div>
+          </div>
+
+          <div class="quota-grid">
+            <div class="quota-card">
+              <div class="quota-label">Alterações / Novos</div>
+              <div class="quota-val" id="quotaChanges">0 / 0</div>
+            </div>
+            <div class="quota-card">
+              <div class="quota-label">Leituras / Escritas (sessão)</div>
+              <div class="quota-val" id="quotaOps">0 / 0</div>
+            </div>
+            <div class="quota-card">
+              <div class="quota-label">Uso do doc (Spark 1 MiB)</div>
+              <div class="quota-val" id="quotaBytes">0 KB</div>
+            </div>
+          </div>
+          <div class="progress-track" title="Uso do limite de 1 MiB por documento no Firestore">
+            <div class="progress-fill" id="quotaBar"></div>
+          </div>
+          <div style="font-size:0.77rem;color:var(--ink-muted);margin-top:6px;" id="quotaMeta">
+            Cache offline IndexedDB ativo · Delta sync (máx. 3 leituras por carregamento frio vs. 50.000/dia do plano Spark).
+          </div>
+        </div>
+      </section>
+
+      <!-- Firebase Config Setup Section -->
+      <section class="cloud-section" id="cloudConfigSection">
+        <h2>
+          <span>Configurar Projeto Firebase (Spark)</span>
+          <button type="button" class="btn-secondary" id="btnHideConfig" hidden style="padding:4px 10px;font-size:0.78rem;">Voltar</button>
+        </h2>
+        <p style="margin:0 0 8px;font-size:0.84rem;color:var(--ink-secondary);">
+          Cole o trecho <code>firebaseConfig</code> copiado do Console do Firebase (JSON ou objeto JS) ou edite o arquivo <code>public/firebase-config.js</code> antes do deploy.
+        </p>
+        <div class="field">
+          <label for="configSnippetInput">Snippet firebaseConfig</label>
+          <textarea id="configSnippetInput" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }'></textarea>
+        </div>
+        <div class="auth-row">
+          <button type="button" class="btn-primary" id="btnSaveConfig">Salvar e conectar</button>
+          <button type="button" class="btn-secondary" id="btnClearConfig">Remover configuração salva</button>
+        </div>
+      </section>
+
+      <!-- Backup & Portability Section -->
+      <section class="cloud-section">
+        <h2>Backup, Restauração e Portabilidade</h2>
+        <p style="margin:0 0 10px;font-size:0.83rem;color:var(--ink-secondary);">
+          Exporte todo o catálogo atualizado em JSON ou importe um backup para mesclar com a nuvem.
+        </p>
+        <div class="auth-row">
+          <button type="button" class="btn-secondary" id="btnExportCatalog">Exportar catálogo JSON</button>
+          <button type="button" class="btn-secondary" id="btnExportDelta">Exportar só alterações</button>
+          <button type="button" class="btn-secondary" id="btnImportTrigger">Importar JSON</button>
+          <input type="file" id="importFileInput" accept="application/json,.json" hidden>
+          <button type="button" class="btn-secondary" id="btnRestoreDeleted" hidden>Restaurar excluídos (0)</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Confirmation Dialog (Destructive Actions) -->
+  <dialog id="confirmModal" closedby="closerequest" aria-labelledby="confirmTitle">
+    <div class="modal-pane">
+      <h1 class="modal-title" id="confirmTitle">Confirmar ação</h1>
+      <p id="confirmMessage" style="margin:10px 0 18px;font-size:0.9rem;color:var(--ink-secondary);"></p>
+      <form method="dialog" style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="submit" value="cancel" class="btn-secondary" autofocus>Cancelar</button>
+        <button type="submit" value="confirm" class="btn-danger" id="confirmOkBtn">Confirmar</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Optional external Firebase config for Hosting deploys -->
+  <script src="firebase-config.js" onerror="window.GALERIA_FIREBASE_CONFIG = window.GALERIA_FIREBASE_CONFIG || null;"></script>
+  <script id="booksData" type="application/json">[]</script>
+  <script>
+    (() => {
+      "use strict";
+
+      let BASE_BOOKS = JSON.parse(document.getElementById("booksData").textContent);
+      const PALETTE = ["#543547", "#364f40", "#693f1f", "#3d566e", "#2b5b52", "#5c3b2e", "#443a5e"];
+      const PAGE_SIZE = 30;
+      const STORAGE_STATE_PREFIX = "galeria_cloud_state_v3_";
+      const STORAGE_CONFIG_KEY = "galeria_firebase_config_v1";
+      const FIREBASE_SDK_VERSION = "11.10.0";
+      const FIRESTORE_SAFE_DOC_BYTES = 850000;
+      const FIRESTORE_MAX_DOC_BYTES = 1048576;
+      const STATUS_OPTIONS = ["Devolvido", "Lendo", "Quero ler", "Lido", "Emprestado"];
+
+      let activeScope = "guest";
+
+      const uiState = {
+        view: "gallery",
+        search: "",
+        author: "",
+        series: "",
+        status: "",
+        sort: "author",
+        coverFilter: "all",
+        favoritesOnly: false,
+        fanficsOnly: false,
+        showAll: false,
+        page: 1,
+        activeModalBookId: null,
+        modalEditMode: false,
+      };
+
+      let store = loadLocalStore("guest");
+
+      const cloud = {
+        config: null,
+        configSource: "none",
+        initialized: false,
+        sdk: null,
+        app: null,
+        auth: null,
+        db: null,
+        user: null,
+        unsubs: [],
+        sessionReads: 0,
+        sessionWrites: 0,
+        lastSyncAt: null,
+        status: "local", // local | syncing | synced | offline | error
+        writeTimers: { base_catalog: null, overrides: null, custom_books: null, preferences: null },
+        remoteReady: { base_catalog: false, overrides: false, custom_books: false, preferences: false },
+      };
+
+      const els = {
+        kicker: document.getElementById("statsKicker"),
+        btnCloudSync: document.getElementById("btnCloudSync"),
+        syncPillLabel: document.getElementById("syncPillLabel"),
+        btnAddBook: document.getElementById("btnAddBook"),
+        btnAddFanfic: document.getElementById("btnAddFanfic"),
+        search: document.getElementById("searchInput"),
+        author: document.getElementById("authorFilter"),
+        series: document.getElementById("seriesFilter"),
+        statusFilter: document.getElementById("statusFilter"),
+        sort: document.getElementById("sortSelect"),
+        reset: document.getElementById("btnReset"),
+        btnGallery: document.getElementById("btnViewGallery"),
+        btnSeries: document.getElementById("btnViewSeries"),
+        chipAll: document.getElementById("chipAll"),
+        chipFanfics: document.getElementById("chipFanfics"),
+        chipFavorites: document.getElementById("chipFavorites"),
+        chipWithCover: document.getElementById("chipWithCover"),
+        chipNoCover: document.getElementById("chipNoCover"),
+        chipShowAll: document.getElementById("chipShowAll"),
+        summary: document.getElementById("resultSummary"),
+        content: document.getElementById("contentArea"),
+        pagination: document.getElementById("paginationBar"),
+        bookModal: document.getElementById("bookModal"),
+        modalBody: document.getElementById("modalBody"),
+        discoverModal: document.getElementById("discoverModal"),
+        discoverKicker: document.getElementById("discoverKicker"),
+        discoverTitle: document.getElementById("discoverTitle"),
+        discoverDefaultStatus: document.getElementById("discoverDefaultStatus"),
+        discoverExternalLinks: document.getElementById("discoverExternalLinks"),
+        discoverSearchForm: document.getElementById("discoverSearchForm"),
+        discoverQuery: document.getElementById("discoverQuery"),
+        btnRunDiscover: document.getElementById("btnRunDiscover"),
+        discoverStatus: document.getElementById("discoverStatus"),
+        discoverResults: document.getElementById("discoverResults"),
+        addBookModal: document.getElementById("addBookModal"),
+        addBookTitle: document.getElementById("addBookTitle"),
+        addBookForm: document.getElementById("addBookForm"),
+        addOrigin: document.getElementById("addOrigin"),
+        addSourceUrl: document.getElementById("addSourceUrl"),
+        addUrlHint: document.getElementById("addUrlHint"),
+        addTitle: document.getElementById("addTitle"),
+        addStatus: document.getElementById("addStatus"),
+        addCover: document.getElementById("addCover"),
+        addCoverPreview: document.getElementById("addCoverPreview"),
+        btnCancelAdd: document.getElementById("btnCancelAdd"),
+        cloudModal: document.getElementById("cloudModal"),
+        cloudProtocolWarn: document.getElementById("cloudProtocolWarn"),
+        cloudFeedback: document.getElementById("cloudFeedback"),
+        cloudAuthSection: document.getElementById("cloudAuthSection"),
+        cloudConfigSection: document.getElementById("cloudConfigSection"),
+        cloudProjectBadge: document.getElementById("cloudProjectBadge"),
+        signedOutView: document.getElementById("signedOutView"),
+        signedInView: document.getElementById("signedInView"),
+        btnSignInGoogle: document.getElementById("btnSignInGoogle"),
+        btnEditConfig: document.getElementById("btnEditConfig"),
+        btnHideConfig: document.getElementById("btnHideConfig"),
+        emailAuthForm: document.getElementById("emailAuthForm"),
+        authEmail: document.getElementById("authEmail"),
+        authPassword: document.getElementById("authPassword"),
+        btnSignUpEmail: document.getElementById("btnSignUpEmail"),
+        btnResetPassword: document.getElementById("btnResetPassword"),
+        userAvatar: document.getElementById("userAvatar"),
+        userName: document.getElementById("userName"),
+        userEmail: document.getElementById("userEmail"),
+        btnForceSync: document.getElementById("btnForceSync"),
+        btnSignOut: document.getElementById("btnSignOut"),
+        quotaChanges: document.getElementById("quotaChanges"),
+        quotaOps: document.getElementById("quotaOps"),
+        quotaBytes: document.getElementById("quotaBytes"),
+        quotaBar: document.getElementById("quotaBar"),
+        quotaMeta: document.getElementById("quotaMeta"),
+        configSnippetInput: document.getElementById("configSnippetInput"),
+        btnSaveConfig: document.getElementById("btnSaveConfig"),
+        btnClearConfig: document.getElementById("btnClearConfig"),
+        btnExportCatalog: document.getElementById("btnExportCatalog"),
+        btnExportDelta: document.getElementById("btnExportDelta"),
+        btnImportTrigger: document.getElementById("btnImportTrigger"),
+        importFileInput: document.getElementById("importFileInput"),
+        btnRestoreDeleted: document.getElementById("btnRestoreDeleted"),
+        confirmModal: document.getElementById("confirmModal"),
+        confirmTitle: document.getElementById("confirmTitle"),
+        confirmMessage: document.getElementById("confirmMessage"),
+        confirmOkBtn: document.getElementById("confirmOkBtn"),
+        toast: document.getElementById("toast"),
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("visible"), 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function sanitizeCoverUrl(url) {
+        const clean = String(url ?? "").trim();
+        if (!clean) return "";
+        try {
+          const parsed = new URL(clean);
+          if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+            return parsed.href;
+          }
+        } catch {
+          return "";
+        }
+        return "";
+      }
+
+      function normalizePastedLink(raw) {
+        const trimmed = String(raw ?? "").trim().replace(/^[<("']+|[>)"'.,;]+$/g, "");
+        if (!trimmed) return "";
+        let candidate = trimmed;
+        if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(candidate)) {
+          if (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/.*)?$/.test(candidate)) {
+            candidate = `https://${candidate}`;
+          } else {
+            return "";
+          }
+        }
+        try {
+          const parsed = new URL(candidate);
+          if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.href;
+        } catch {
+          return "";
+        }
+        return "";
+      }
+
+      function parseCustomLinks(text) {
+        const raw = String(text ?? "").trim();
+        if (!raw) return [];
+        const urls = [];
+        const seen = new Set();
+        for (const tok of raw.split(/[\s\n\r]+/)) {
+          const u = normalizePastedLink(tok);
+          if (u && !seen.has(u)) {
+            seen.add(u);
+            urls.push(u);
+          }
+        }
+        return urls;
+      }
+
+      function formatCustomLinksText(urls) {
+        return urls.join("\n");
+      }
+
+      function parseChapterNumber(val) {
+        if (val === null || val === undefined || val === "") return 0;
+        const n = Number(String(val).replace(",", "."));
+        if (!Number.isFinite(n) || n <= 0) return 0;
+        return Math.round(n * 10) / 10;
+      }
+
+      function parseTotalChapters(val) {
+        if (val === null || val === undefined || val === "") return 0;
+        const n = Math.floor(Number(String(val).replace(",", ".")));
+        if (!Number.isFinite(n) || n <= 0) return 0;
+        return n;
+      }
+
+      function isFanficBook(book) {
+        return Boolean(
+          book &&
+          (book.contentType === "fanfic" || book.source === "scribblehub" || book.source === "ao3")
+        );
+      }
+
+      function hasChapterTracking(book) {
+        return Boolean(
+          isFanficBook(book) ||
+          Number(book?.readChapter || 0) > 0 ||
+          Number(book?.totalChapters || 0) > 0
+        );
+      }
+
+      function sourceLabel(src) {
+        if (src === "goodreads") return "Goodreads";
+        if (src === "amazon_br") return "Amazon BR";
+        if (src === "amazon") return "Amazon";
+        if (src === "scribblehub") return "Scribble Hub";
+        if (src === "ao3") return "AO3";
+        if (src === "fanfic") return "Fanfic";
+        if (src === "seed") return "Catálogo Kindle+";
+        return "Manual";
+      }
+
+      function originFromBook(source, contentType) {
+        if (source === "scribblehub") return "scribblehub";
+        if (source === "ao3") return "ao3";
+        if (contentType === "fanfic" || source === "fanfic") return "fanfic";
+        return "book";
+      }
+
+      function slugToTitle(slug) {
+        return String(slug || "")
+          .replace(/^\/+|\/+$/g, "")
+          .split("-")
+          .filter(Boolean)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(" ");
+      }
+
+      function parseFanficUrlFallback(rawUrl) {
+        const clean = normalizePastedLink(rawUrl);
+        if (!clean) return null;
+        try {
+          const u = new URL(clean);
+          const host = u.hostname.toLowerCase();
+          if (host.includes("scribblehub.com")) {
+            const mSeries = u.pathname.match(/\/series\/(\d+)(?:\/([^/?#]+))?/i);
+            const mRead = u.pathname.match(/\/read\/(\d+)-([^/?#]+)/i);
+            const id = mSeries?.[1] || mRead?.[1] || "";
+            const slug = mSeries?.[2] || mRead?.[2] || "";
+            const canonical = id && slug
+              ? `https://www.scribblehub.com/series/${id}/${slug}/`
+              : id
+                ? `https://www.scribblehub.com/series/${id}/`
+                : clean;
+            return {
+              source: "scribblehub",
+              sourceUrl: canonical,
+              asinIsbn: id ? `SH-${id}` : "",
+              title: slug ? slugToTitle(slug) : "",
+              contentType: "fanfic",
+            };
+          }
+          if (host.includes("archiveofourown.org") || host.includes("ao3.org") || host.includes("archiveofourown.gay")) {
+            const mWork = u.pathname.match(/\/works\/(\d+)/i);
+            const id = mWork?.[1] || "";
+            const canonical = id ? `https://archiveofourown.org/works/${id}` : clean;
+            return {
+              source: "ao3",
+              sourceUrl: canonical,
+              asinIsbn: id ? `AO3-${id}` : "",
+              title: "",
+              contentType: "fanfic",
+            };
+          }
+        } catch {
+          return null;
+        }
+        return null;
+      }
+
+      function formatChapterSummary(read, total) {
+        const r = parseChapterNumber(read);
+        const t = parseTotalChapters(total);
+        if (t > 0) {
+          if (r >= t) return `✓ Cap. ${r}/${t}`;
+          return `Cap. ${r} / ${t}`;
+        }
+        if (r > 0) return `Lido até Cap. ${r}`;
+        return "Cap. 0";
+      }
+
+      function platformBadgeHtml(book) {
+        if (book.source === "scribblehub") {
+          return `<span class="badge-platform platform-sh">Scribble Hub</span>`;
+        }
+        if (book.source === "ao3") {
+          return `<span class="badge-platform platform-ao3">AO3</span>`;
+        }
+        if (book.contentType === "fanfic") {
+          return `<span class="badge-platform platform-fic">Fanfic</span>`;
+        }
+        return "";
+      }
+
+      function formatIsoToPtDate(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+        const [y, m, d] = iso.split("-").map(Number);
+        const months = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+        return `${d} de ${months[m - 1] || ""} de ${y}`;
+      }
+
+      function fallbackColor(str) {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+        return PALETTE[Math.abs(h) % PALETTE.length];
+      }
+
+      function utf8ByteLength(obj) {
+        return new TextEncoder().encode(JSON.stringify(obj)).length;
+      }
+
+      function loadLocalStore(scope = "guest") {
+        activeScope = scope || "guest";
+        const empty = {
+          schemaVersion: 1,
+          baseCatalog: [],
+          overrides: {},
+          customBooks: {},
+          preferences: { view: "gallery", sort: "author", showAll: false, updatedAt: 0 },
+        };
+        try {
+          const raw = localStorage.getItem(`${STORAGE_STATE_PREFIX}${activeScope}`);
+          if (!raw) {
+            BASE_BOOKS = [];
+            return empty;
+          }
+          const parsed = JSON.parse(raw);
+          const bc = Array.isArray(parsed?.baseCatalog) ? parsed.baseCatalog : [];
+          BASE_BOOKS = bc;
+          return {
+            schemaVersion: 1,
+            baseCatalog: bc,
+            overrides: parsed && typeof parsed.overrides === "object" && parsed.overrides ? parsed.overrides : {},
+            customBooks: parsed && typeof parsed.customBooks === "object" && parsed.customBooks ? parsed.customBooks : {},
+            preferences: {
+              view: parsed?.preferences?.view === "series" ? "series" : "gallery",
+              sort: parsed?.preferences?.sort || "author",
+              showAll: Boolean(parsed?.preferences?.showAll),
+              updatedAt: Number(parsed?.preferences?.updatedAt || 0),
+            },
+          };
+        } catch {
+          BASE_BOOKS = [];
+          return empty;
+        }
+      }
+
+      function persistLocalStore() {
+        store.baseCatalog = BASE_BOOKS;
+        try {
+          localStorage.setItem(`${STORAGE_STATE_PREFIX}${activeScope}`, JSON.stringify(store));
+        } catch (err) {
+          console.warn("Falha ao gravar localStorage:", err);
+        }
+      }
+
+      function getAllBooks() {
+        const merged = [];
+        const authorCounts = new Map();
+
+        for (const base of BASE_BOOKS) {
+          const key = String(base.id);
+          const ov = store.overrides[key];
+          if (ov && ov.deleted) continue;
+          const activeOv = ov && !ov.restored ? ov : null;
+          const book = activeOv
+            ? {
+                ...base,
+                ...activeOv,
+                id: key,
+                baseId: base.id,
+                isCustom: false,
+                isEdited: true,
+                cover: sanitizeCoverUrl(activeOv.cover !== undefined ? activeOv.cover : base.cover),
+                source: String(activeOv.source || "seed"),
+                sourceUrl: String(activeOv.sourceUrl || ""),
+                asinIsbn: String(activeOv.asinIsbn || ""),
+                contentType: String(activeOv.contentType || ""),
+                readChapter: parseChapterNumber(activeOv.readChapter),
+                totalChapters: parseTotalChapters(activeOv.totalChapters),
+                favorite: Boolean(activeOv.favorite),
+                rating: Number(activeOv.rating || 0),
+                customLink: String(activeOv.customLink || ""),
+                notes: String(activeOv.notes || ""),
+              }
+            : {
+                ...base,
+                id: key,
+                baseId: base.id,
+                isCustom: false,
+                isEdited: false,
+                cover: sanitizeCoverUrl(base.cover),
+                source: "seed",
+                sourceUrl: "",
+                asinIsbn: "",
+                contentType: "",
+                readChapter: 0,
+                totalChapters: 0,
+                favorite: false,
+                rating: 0,
+                customLink: "",
+                notes: "",
+              };
+          merged.push(book);
+          authorCounts.set(book.author, (authorCounts.get(book.author) || 0) + 1);
+        }
+
+        for (const [id, cb] of Object.entries(store.customBooks)) {
+          if (!cb || cb.deleted) continue;
+          const book = {
+            id,
+            author: cb.author || "Autor desconhecido",
+            series: cb.series || "Avulso",
+            volume: cb.volume || "",
+            title: cb.title || "Sem título",
+            date: cb.date || formatIsoToPtDate(cb.dateIso) || "",
+            dateIso: cb.dateIso || "",
+            status: cb.status || "Quero ler",
+            cover: sanitizeCoverUrl(cb.cover),
+            source: String(cb.source || "manual"),
+            sourceUrl: String(cb.sourceUrl || ""),
+            asinIsbn: String(cb.asinIsbn || ""),
+            contentType: String(cb.contentType || (cb.source === "scribblehub" || cb.source === "ao3" ? "fanfic" : "")),
+            readChapter: parseChapterNumber(cb.readChapter),
+            totalChapters: parseTotalChapters(cb.totalChapters),
+            favorite: Boolean(cb.favorite),
+            rating: Number(cb.rating || 0),
+            customLink: String(cb.customLink || ""),
+            notes: String(cb.notes || ""),
+            isCustom: true,
+            isEdited: false,
+          };
+          merged.push(book);
+          authorCounts.set(book.author, (authorCounts.get(book.author) || 0) + 1);
+        }
+
+        for (const b of merged) {
+          const count = authorCounts.get(b.author) || 1;
+          b.qtdAutor = count === 1 ? "1 livro" : `${count} livros`;
+        }
+
+        return merged;
+      }
+
+      function getDeletedBaselineCount() {
+        return Object.values(store.overrides).filter((ov) => ov && ov.deleted).length;
+      }
+
+      function findBookById(bookId) {
+        return getAllBooks().find((b) => b.id === String(bookId)) || null;
+      }
+
+      /* ===================== MUTATIONS (LOCAL + CLOUD) ===================== */
+
+      function updateBookRecord(bookId, patch) {
+        const key = String(bookId);
+        const now = Date.now();
+        if (store.customBooks[key]) {
+          store.customBooks[key] = { ...store.customBooks[key], ...patch, updatedAt: now };
+          persistLocalStore();
+          scheduleCloudWrite("custom_books");
+        } else {
+          const prev = store.overrides[key] && !store.overrides[key].restored ? store.overrides[key] : {};
+          store.overrides[key] = { ...prev, ...patch, restored: false, updatedAt: now };
+          persistLocalStore();
+          scheduleCloudWrite("overrides");
+        }
+        refreshUI();
+      }
+
+      function createCustomBook(data) {
+        const id = `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const now = Date.now();
+        const dateIso = data.dateIso || new Date().toISOString().slice(0, 10);
+        store.customBooks[id] = {
+          id,
+          title: data.title.trim(),
+          author: data.author.trim(),
+          series: (data.series || "").trim() || "Avulso",
+          volume: (data.volume || "").trim(),
+          dateIso,
+          date: formatIsoToPtDate(dateIso),
+          status: data.status || "Quero ler",
+          cover: sanitizeCoverUrl(data.cover),
+          source: String(data.source || "manual"),
+          sourceUrl: normalizePastedLink(data.sourceUrl || ""),
+          asinIsbn: String(data.asinIsbn || ""),
+          contentType: String(data.contentType || (data.source === "scribblehub" || data.source === "ao3" ? "fanfic" : "")),
+          readChapter: parseChapterNumber(data.readChapter),
+          totalChapters: parseTotalChapters(data.totalChapters),
+          favorite: false,
+          rating: 0,
+          customLink: formatCustomLinksText(parseCustomLinks(data.customLink || "")),
+          notes: (data.notes || "").trim(),
+          isCustom: true,
+          deleted: false,
+          updatedAt: now,
+        };
+        persistLocalStore();
+        scheduleCloudWrite("custom_books");
+        refreshUI();
+        return id;
+      }
+
+      function deleteBookRecord(bookId) {
+        const key = String(bookId);
+        const now = Date.now();
+        if (store.customBooks[key]) {
+          store.customBooks[key] = { ...store.customBooks[key], deleted: true, updatedAt: now };
+          persistLocalStore();
+          scheduleCloudWrite("custom_books");
+        } else {
+          store.overrides[key] = { ...(store.overrides[key] || {}), deleted: true, updatedAt: now };
+          persistLocalStore();
+          scheduleCloudWrite("overrides");
+        }
+        refreshUI();
+      }
+
+      function restoreBookToBaseline(bookId) {
+        const key = String(bookId);
+        if (store.overrides[key]) {
+          // Tombstone with updatedAt guarantees multi-device conflict-free restore
+          store.overrides[key] = { restored: true, updatedAt: Date.now() };
+          persistLocalStore();
+          scheduleCloudWrite("overrides", true);
+          refreshUI();
+        }
+      }
+
+      function savePreferencesToCloud() {
+        store.preferences = {
+          view: uiState.view,
+          sort: uiState.sort,
+          showAll: uiState.showAll,
+          updatedAt: Date.now(),
+        };
+        persistLocalStore();
+        scheduleCloudWrite("preferences");
+      }
+
+      /* ===================== CONFIRMATION DIALOG ===================== */
+
+      function askConfirm({ title, message, okLabel = "Confirmar" }) {
+        return new Promise((resolve) => {
+          els.confirmTitle.textContent = title;
+          els.confirmMessage.textContent = message;
+          els.confirmOkBtn.textContent = okLabel;
+          const onClose = () => {
+            const val = els.confirmModal.returnValue;
+            els.confirmModal.returnValue = "";
+            resolve(val === "confirm");
+          };
+          els.confirmModal.addEventListener("close", onClose, { once: true });
+          els.confirmModal.showModal();
+        });
+      }
+
+      /* ===================== FILTERS & RENDERING ===================== */
+
+      function populateFilterDropdowns(books) {
+        const authorCounts = new Map();
+        const seriesCounts = new Map();
+        let withCover = 0;
+        let favorites = 0;
+        let fanfics = 0;
+
+        for (const b of books) {
+          authorCounts.set(b.author, (authorCounts.get(b.author) || 0) + 1);
+          if (b.series && b.series !== "Avulso") {
+            seriesCounts.set(b.series, (seriesCounts.get(b.series) || 0) + 1);
+          }
+          if (b.cover) withCover++;
+          if (b.favorite) favorites++;
+          if (isFanficBook(b)) fanfics++;
+        }
+
+        els.kicker.textContent = `${books.length} LIVROS · ${authorCounts.size} AUTORES · ${withCover} CAPAS`;
+        els.chipFanfics.textContent = `Fanfics (${fanfics})`;
+        els.chipFavorites.textContent = `★ Favoritos (${favorites})`;
+        els.chipWithCover.textContent = `Com capa (${withCover})`;
+        els.chipNoCover.textContent = `Sem capa (${books.length - withCover})`;
+
+        const prevAuthor = uiState.author;
+        const authors = [...authorCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+        els.author.innerHTML = `<option value="">Todos os Autores (${authors.length})</option>` +
+          authors.map(([a, c]) => `<option value="${escapeHtml(a)}">${escapeHtml(a)} (${c})</option>`).join("");
+        els.author.value = authorCounts.has(prevAuthor) ? prevAuthor : "";
+        if (els.author.value !== prevAuthor) uiState.author = "";
+
+        const prevSeries = uiState.series;
+        const seriesList = [...seriesCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+        els.series.innerHTML = `<option value="">Todas as Séries (${seriesList.length})</option>` +
+          `<option value="Avulso">Avulsos</option>` +
+          seriesList.map(([s, c]) => `<option value="${escapeHtml(s)}">${escapeHtml(s)} (${c})</option>`).join("");
+        els.series.value = (prevSeries === "Avulso" || seriesCounts.has(prevSeries)) ? prevSeries : "";
+        if (els.series.value !== prevSeries) uiState.series = "";
+
+        const deletedCount = getDeletedBaselineCount();
+        els.btnRestoreDeleted.hidden = deletedCount === 0;
+        els.btnRestoreDeleted.textContent = `Restaurar excluídos (${deletedCount})`;
+      }
+
+      function getFiltered(books) {
+        const q = uiState.search.trim().toLowerCase();
+        const filtered = books.filter((b) => {
+          if (uiState.author && b.author !== uiState.author) return false;
+          if (uiState.series && b.series !== uiState.series) return false;
+          if (uiState.status && b.status !== uiState.status) return false;
+          if (uiState.favoritesOnly && !b.favorite) return false;
+          if (uiState.fanficsOnly && !isFanficBook(b)) return false;
+          if (uiState.coverFilter === "with" && !b.cover) return false;
+          if (uiState.coverFilter === "without" && b.cover) return false;
+          if (q) {
+            const hay = `${b.title} ${b.author} ${b.series} ${b.source || ""} ${sourceLabel(b.source)} ${b.contentType || ""} ${b.sourceUrl || ""} ${b.notes || ""} ${b.customLink || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (uiState.sort === "title") return a.title.localeCompare(b.title);
+          if (uiState.sort === "date_desc") return (b.dateIso || "").localeCompare(a.dateIso || "") || a.title.localeCompare(b.title);
+          if (uiState.sort === "date_asc") return (a.dateIso || "").localeCompare(b.dateIso || "") || a.title.localeCompare(b.title);
+          if (uiState.sort === "rating_desc") return (b.rating || 0) - (a.rating || 0) || a.title.localeCompare(b.title);
+          return a.author.localeCompare(b.author) || a.title.localeCompare(b.title);
+        });
+        return filtered;
+      }
+
+      function buildCoverMarkup(book, isPriority) {
+        const fbBg = fallbackColor(book.series !== "Avulso" ? book.series : book.author);
+        const fallbackHtml = `<div class="cover-fallback" style="--fallback-bg:${fbBg}">
+          <div class="cover-fallback-title">${escapeHtml(book.title)}</div>
+          <div class="cover-fallback-author">${escapeHtml(book.author)}</div>
+        </div>`;
+
+        if (!book.cover) return fallbackHtml;
+
+        const loadAttrs = isPriority
+          ? 'fetchpriority="high" decoding="async"'
+          : 'loading="lazy" decoding="async"';
+
+        return `<img src="${escapeHtml(book.cover)}" alt="Capa de ${escapeHtml(book.title)}" width="316" height="475" referrerpolicy="no-referrer" ${loadAttrs} data-fb-title="${escapeHtml(book.title)}" data-fb-author="${escapeHtml(book.author)}" data-fb-bg="${fbBg}">`;
+      }
+
+      function renderCard(book, idxOnPage) {
+        const isPriority = uiState.page === 1 && idxOnPage < 2;
+        const platBadge = platformBadgeHtml(book);
+        const volBadge = book.volume ? `<span class="badge badge-vol">Vol. ${escapeHtml(book.volume)}</span>` : "";
+        const seriesLabel = book.series || "Avulso";
+        const ratingBadge = book.rating > 0 ? `<span class="badge-rating" aria-label="Avaliação ${book.rating} de 5">★ ${book.rating}</span>` : "";
+        const linkCount = parseCustomLinks(book.customLink).length;
+        const linkBadge = linkCount > 0 ? `<span class="badge-link" title="${linkCount} link(s)" aria-label="${linkCount} links anexados">🔗${linkCount > 1 ? ` ${linkCount}` : ""}</span>` : "";
+        const statusVal = book.status || "Devolvido";
+
+        const trackCh = hasChapterTracking(book);
+        const caughtUp = book.totalChapters > 0 && book.readChapter >= book.totalChapters;
+        const chapBarHtml = trackCh
+          ? `<div class="card-chapter-row">
+              <div class="card-chapter-top">
+                <span class="card-chapter-label ${caughtUp ? "caught-up" : ""}">${escapeHtml(formatChapterSummary(book.readChapter, book.totalChapters))}</span>
+                <button type="button" class="card-chap-inc-btn" data-inc-chapter="${escapeHtml(book.id)}" title="Marcar próximo capítulo como lido" aria-label="Avançar para o próximo capítulo">+1 Cap</button>
+              </div>
+              ${book.totalChapters > 0 ? `<progress class="card-chap-progress ${caughtUp ? "caught-up" : ""}" max="${book.totalChapters}" value="${Math.min(book.readChapter, book.totalChapters)}"></progress>` : ""}
+            </div>`
+          : "";
+
+        return `<article class="book-card">
+          <button type="button" class="card-open-btn" data-open-book="${escapeHtml(book.id)}">
+            <div class="cover-stage">
+              ${buildCoverMarkup(book, isPriority)}
+              <div class="badge-overlay">
+                <span class="badge">${escapeHtml(seriesLabel)}</span>
+                ${platBadge || volBadge}
+              </div>
+              ${ratingBadge}
+              ${linkBadge}
+            </div>
+            <div class="card-body">
+              <h3 class="card-title" title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h3>
+              <div class="card-author" title="${escapeHtml(book.author)}">${escapeHtml(book.author)}</div>
+            </div>
+          </button>
+          ${chapBarHtml}
+          <div class="card-footer">
+            <span>${escapeHtml(book.date || "—")}</span>
+            <div class="card-footer-right">
+              <span class="status-pill" data-status="${escapeHtml(statusVal)}">${escapeHtml(statusVal)}</span>
+              <button type="button" class="card-fav-btn" data-toggle-fav="${escapeHtml(book.id)}" aria-pressed="${book.favorite ? "true" : "false"}" aria-label="${book.favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}" title="${book.favorite ? "Remover dos favoritos" : "Favoritar"}">${book.favorite ? "★" : "☆"}</button>
+            </div>
+          </div>
+        </article>`;
+      }
+
+      function attachImageFallbacks(container) {
+        container.querySelectorAll("img[data-fb-title]").forEach((img) => {
+          img.addEventListener("error", () => {
+            const fb = document.createElement("div");
+            fb.className = "cover-fallback";
+            fb.style.setProperty("--fallback-bg", img.dataset.fbBg || "#4a2c2a");
+            fb.innerHTML = `<div class="cover-fallback-title">${escapeHtml(img.dataset.fbTitle)}</div>
+              <div class="cover-fallback-author">${escapeHtml(img.dataset.fbAuthor)}</div>`;
+            img.replaceWith(fb);
+          }, { once: true });
+        });
+      }
+
+      function renderPagination(totalItems) {
+        if (uiState.view === "series" || uiState.showAll || totalItems <= PAGE_SIZE) {
+          els.pagination.innerHTML = "";
+          return;
+        }
+        const totalPages = Math.ceil(totalItems / PAGE_SIZE);
+        const p = uiState.page;
+        const btns = [];
+        btns.push(`<button type="button" data-page="${p - 1}" ${p <= 1 ? "disabled" : ""}>← Anterior</button>`);
+        const start = Math.max(1, p - 2);
+        const end = Math.min(totalPages, p + 2);
+        if (start > 1) {
+          btns.push(`<button type="button" data-page="1">1</button>`);
+          if (start > 2) btns.push(`<span style="padding:0 4px;color:var(--ink-muted)">…</span>`);
+        }
+        for (let i = start; i <= end; i++) {
+          btns.push(`<button type="button" data-page="${i}" class="${i === p ? "active" : ""}">${i}</button>`);
+        }
+        if (end < totalPages) {
+          if (end < totalPages - 1) btns.push(`<span style="padding:0 4px;color:var(--ink-muted)">…</span>`);
+          btns.push(`<button type="button" data-page="${totalPages}">${totalPages}</button>`);
+        }
+        btns.push(`<button type="button" data-page="${p + 1}" ${p >= totalPages ? "disabled" : ""}>Próxima →</button>`);
+        els.pagination.innerHTML = btns.join("");
+      }
+
+      function render() {
+        const allBooks = getAllBooks();
+        populateFilterDropdowns(allBooks);
+        const list = getFiltered(allBooks);
+        const total = list.length;
+
+        if (total === 0) {
+          if (allBooks.length === 0) {
+            els.summary.textContent = "Sua biblioteca está vazia (0 livros).";
+            if (!cloud.user) {
+              els.content.innerHTML = `<div class="empty-state">
+                <strong>Sua galeria começa do zero.</strong><br>
+                Entre na sua conta para carregar seus livros sincronizados na nuvem ou clique em <strong>＋ Novo Livro</strong>.
+                <div style="margin-top:14px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn-primary" id="emptyBtnSignIn">Entrar na conta</button>
+                  <button type="button" class="btn-secondary" id="emptyBtnAdd">＋ Novo Livro</button>
+                  <button type="button" class="btn-fanfic" id="emptyBtnAddFanfic">＋ Fanfic (SH / AO3)</button>
+                </div>
+              </div>`;
+              document.getElementById("emptyBtnSignIn")?.addEventListener("click", () => els.cloudModal.showModal());
+              document.getElementById("emptyBtnAdd")?.addEventListener("click", () => els.btnAddBook.click());
+              document.getElementById("emptyBtnAddFanfic")?.addEventListener("click", () => els.btnAddFanfic.click());
+            } else {
+              els.content.innerHTML = `<div class="empty-state">
+                <strong>Sua biblioteca está vazia.</strong><br>
+                Clique em <strong>＋ Novo Livro</strong> ou <strong>＋ Fanfic</strong> para começar sua coleção do zero (sincronizada apenas na sua conta).
+                <div style="margin-top:14px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn-primary" id="emptyBtnAdd">＋ Novo Livro</button>
+                  <button type="button" class="btn-fanfic" id="emptyBtnAddFanfic">＋ Fanfic (SH / AO3)</button>
+                </div>
+              </div>`;
+              document.getElementById("emptyBtnAdd")?.addEventListener("click", () => els.btnAddBook.click());
+              document.getElementById("emptyBtnAddFanfic")?.addEventListener("click", () => els.btnAddFanfic.click());
+            }
+          } else {
+            els.summary.textContent = "Nenhum livro encontrado com os filtros atuais.";
+            els.content.innerHTML = `<div class="empty-state"><strong>Nenhum livro encontrado.</strong><br>Tente ajustar a busca ou limpar os filtros.</div>`;
+          }
+          els.pagination.innerHTML = "";
+          return;
+        }
+
+        if (uiState.view === "gallery") {
+          const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+          if (uiState.page > totalPages) uiState.page = totalPages;
+          const slice = uiState.showAll
+            ? list
+            : list.slice((uiState.page - 1) * PAGE_SIZE, uiState.page * PAGE_SIZE);
+
+          els.summary.textContent = uiState.showAll
+            ? `Mostrando todos os ${total} livros`
+            : `Página ${uiState.page} de ${totalPages} · ${total} livros encontrados`;
+
+          els.content.innerHTML = `<div class="gallery-grid">${slice.map((b, i) => renderCard(b, i)).join("")}</div>`;
+          attachImageFallbacks(els.content);
+          renderPagination(total);
+        } else {
+          const groups = new Map();
+          const avulsos = [];
+          for (const b of list) {
+            if (!b.series || b.series === "Avulso") {
+              avulsos.push(b);
+            } else {
+              if (!groups.has(b.series)) groups.set(b.series, []);
+              groups.get(b.series).push(b);
+            }
+          }
+          const sortedGroups = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+          els.summary.textContent = `${sortedGroups.length} séries · ${avulsos.length} avulsos · ${total} livros no total`;
+
+          let globalIdx = 0;
+          let html = sortedGroups.map(([seriesName, items]) => {
+            items.sort((a, b) => (parseInt(a.volume, 10) || 9999) - (parseInt(b.volume, 10) || 9999));
+            const nextVol = getNextSeriesVolume(seriesName, allBooks);
+            const primaryAuth = items[0]?.author || "";
+            const nextLabel = nextVol ? `＋ Buscar Vol. ${escapeHtml(nextVol)}` : "🔎 Buscar mais da série";
+            const cards = items.map((b) => renderCard(b, globalIdx++)).join("");
+            return `<section class="series-group">
+              <div class="series-header">
+                <h2>${escapeHtml(seriesName)}</h2>
+                <div class="series-header-right">
+                  <span class="series-count">${items.length} ${items.length === 1 ? "livro" : "livros"}</span>
+                  <button type="button" class="series-next-btn" data-discover-series="${escapeHtml(seriesName)}" data-discover-vol="${escapeHtml(nextVol)}" data-discover-author="${escapeHtml(primaryAuth)}">${nextLabel}</button>
+                </div>
+              </div>
+              <div class="gallery-grid">${cards}</div>
+            </section>`;
+          }).join("");
+
+          if (avulsos.length > 0) {
+            const cards = avulsos.map((b) => renderCard(b, globalIdx++)).join("");
+            html += `<section class="series-group">
+              <div class="series-header">
+                <h2>Livros Avulsos</h2>
+                <span class="series-count">${avulsos.length} livros</span>
+              </div>
+              <div class="gallery-grid">${cards}</div>
+            </section>`;
+          }
+
+          els.content.innerHTML = html;
+          attachImageFallbacks(els.content);
+          els.pagination.innerHTML = "";
+        }
+      }
+
+      function refreshUI() {
+        render();
+        updateQuotaUI();
+        if (els.bookModal.open && uiState.activeModalBookId && !uiState.modalEditMode) {
+          const b = findBookById(uiState.activeModalBookId);
+          if (b) renderBookModalView(b);
+          else els.bookModal.close();
+        }
+      }
+
+      /* ===================== BOOK MODAL (VIEW & EDIT) ===================== */
+
+      function renderBookModalView(book) {
+        uiState.modalEditMode = false;
+        const primaryAuthor = String(book.author || "").split(",")[0].trim();
+        const hasSeries = Boolean(book.series && book.series !== "Avulso");
+        const nextVol = hasSeries ? getNextSeriesVolume(book.series, getAllBooks()) : "";
+        const nextSeriesBtn = hasSeries
+          ? `<button type="button" class="modal-action-btn discover-cta" data-discover-series="${escapeHtml(book.series)}" data-discover-vol="${escapeHtml(nextVol)}" data-discover-author="${escapeHtml(book.author)}">🔎 ${nextVol ? `Próximo da série (Vol. ${escapeHtml(nextVol)})` : "Buscar mais da série"}</button>`
+          : "";
+        const moreAuthorOnlineBtn = primaryAuthor
+          ? `<button type="button" class="modal-action-btn discover-cta" data-discover-author-online="${escapeHtml(book.author)}">🔎 Mais de ${escapeHtml(primaryAuthor)} (online)</button>`
+          : "";
+        const seriesAction = hasSeries
+          ? `<button type="button" class="modal-action-btn" data-filter-series="${escapeHtml(book.series)}">Ver série na galeria</button>`
+          : "";
+
+        const statusOpts = STATUS_OPTIONS.map((st) =>
+          `<option value="${escapeHtml(st)}" ${book.status === st ? "selected" : ""}>${escapeHtml(st)}</option>`
+        ).join("");
+
+        const starsHtml = [1, 2, 3, 4, 5].map((n) =>
+          `<button type="button" class="star-btn ${book.rating >= n ? "filled" : ""}" data-set-rating="${n}" aria-label="${n} estrela${n > 1 ? "s" : ""}" title="Avaliar ${n}/5">★</button>`
+        ).join("");
+        const customLinks = parseCustomLinks(book.customLink);
+        const linksListHtml = customLinks.length
+          ? `<div class="links-list">${customLinks.map((u, idx) => `
+              <div class="link-chip-row">
+                <a class="book-hyperlink" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${escapeHtml(u)} ↗</a>
+                <button type="button" class="link-remove-btn" data-remove-link="${idx}" aria-label="Remover link" title="Remover link">✕</button>
+              </div>`).join("")}</div>`
+          : "";
+
+        const sourceLink = book.sourceUrl
+          ? `<a class="modal-action-btn" href="${escapeHtml(book.sourceUrl)}" target="_blank" rel="noopener noreferrer">Abrir no ${escapeHtml(sourceLabel(book.source))} ↗</a>`
+          : "";
+
+        const trackCh = hasChapterTracking(book);
+        const rChap = parseChapterNumber(book.readChapter);
+        const tChap = parseTotalChapters(book.totalChapters);
+        const caughtUp = tChap > 0 && rChap >= tChap;
+        const pct = tChap > 0 ? Math.min(100, Math.round((rChap / tChap) * 100)) : 0;
+        const chapPillText = tChap > 0
+          ? (caughtUp ? `✓ Em dia (${rChap}/${tChap})` : `Cap. ${rChap} de ${tChap} (${pct}%)`)
+          : (rChap > 0 ? `Lido até Cap. ${rChap}` : "Não iniciado");
+
+        const chapterPanelHtml = trackCh
+          ? `<div class="chapter-tracker">
+              <div class="chapter-tracker-head">
+                <span class="chapter-tracker-title">Progresso de capítulos</span>
+                <span class="chapter-tracker-pill ${caughtUp ? "caught-up" : ""}">${escapeHtml(chapPillText)}</span>
+              </div>
+              ${tChap > 0 ? `<progress class="chapter-tracker-progress ${caughtUp ? "caught-up" : ""}" max="${tChap}" value="${Math.min(rChap, tChap)}"></progress>` : ""}
+              <form id="modalChapterForm" class="chapter-controls-row">
+                <button type="button" class="chap-step-btn" id="modalChapMinus" aria-label="Voltar 1 capítulo">−</button>
+                <input type="number" class="chap-num-input" id="modalChapRead" min="0" step="any" inputmode="decimal" value="${rChap}" aria-label="Lido até o capítulo">
+                <button type="button" class="chap-step-btn" id="modalChapPlus" aria-label="Avançar 1 capítulo">+1</button>
+                <span class="chap-sep">de</span>
+                <input type="number" class="chap-num-input" id="modalChapTotal" min="0" step="1" inputmode="numeric" value="${tChap || ""}" placeholder="total" aria-label="Total de capítulos">
+                <button type="submit" class="btn-secondary" style="padding:6px 10px;font-size:0.8rem;">Marcar</button>
+              </form>
+              ${tChap > 0 && rChap < tChap ? `<div class="chapter-quick-actions"><button type="button" class="btn-secondary" id="modalChapCatchUp" style="padding:5px 10px;font-size:0.77rem;">✓ Marcar até o Cap. ${tChap}</button></div>` : ""}
+            </div>`
+          : `<div class="chapter-tracker">
+              <div class="chapter-tracker-head">
+                <span class="chapter-tracker-title">Progresso de capítulos</span>
+                <button type="button" class="btn-secondary" id="modalEnableChapters" style="padding:5px 10px;font-size:0.78rem;">＋ Rastrear capítulos</button>
+              </div>
+            </div>`;
+
+        els.modalBody.innerHTML = `
+          <div class="modal-layout">
+            <div class="modal-cover">${buildCoverMarkup(book, true)}</div>
+            <div class="modal-info">
+              <div class="modal-header-row">
+                <h1 class="modal-title" id="modalTitle">${escapeHtml(book.title)}</h1>
+                <form method="dialog">
+                  <button type="submit" class="modal-close-btn" aria-label="Fechar detalhes">✕</button>
+                </form>
+              </div>
+              <dl class="modal-dl">
+                <dt>Autor:</dt><dd>${escapeHtml(book.author)} (${escapeHtml(book.qtdAutor)})</dd>
+                <dt>${isFanficBook(book) ? "Série / Fandom:" : "Série:"}</dt><dd>${escapeHtml(book.series)}${book.volume ? ` · Volume ${escapeHtml(book.volume)}` : ""}</dd>
+                <dt>Data:</dt><dd>${escapeHtml(book.date || "—")}</dd>
+                ${book.source && book.source !== "seed" && book.source !== "manual" ? `<dt>Fonte:</dt><dd>${escapeHtml(sourceLabel(book.source))}${isFanficBook(book) ? " · Fanfic" : ""}</dd>` : (isFanficBook(book) ? `<dt>Tipo:</dt><dd>Fanfic</dd>` : "")}
+              </dl>
+
+              <div class="personal-panel">
+                <div class="personal-row">
+                  <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;color:var(--ink-secondary);">
+                    Status:
+                    <select id="modalStatusSelect" style="height:34px;border-radius:8px;border:1px solid var(--border);background:var(--bg-surface);padding:0 10px;font-size:0.84rem;">
+                      ${statusOpts}
+                    </select>
+                  </label>
+                  <button type="button" class="btn-secondary" id="modalFavToggle" style="padding:6px 12px;font-size:0.83rem;">
+                    ${book.favorite ? "★ Favoritado" : "☆ Favoritar"}
+                  </button>
+                </div>
+                <div class="personal-row">
+                  <span style="font-size:0.84rem;font-weight:700;color:var(--ink-secondary);">Avaliação:</span>
+                  <div class="stars-group" role="group" aria-label="Avaliação de 1 a 5 estrelas">
+                    ${starsHtml}
+                    ${book.rating > 0 ? `<button type="button" class="btn-secondary" data-set-rating="0" style="padding:2px 8px;font-size:0.75rem;margin-left:6px;">Limpar</button>` : ""}
+                  </div>
+                </div>
+                ${chapterPanelHtml}
+                <div class="links-panel">
+                  <span style="font-size:0.82rem;font-weight:700;color:var(--ink-secondary);">Links anexados:</span>
+                  ${linksListHtml}
+                  <form id="modalAddLinkForm" class="link-add-row">
+                    <input type="text" id="modalAddLinkInput" placeholder="Cole um ou mais links (https://…)" autocomplete="off">
+                    <button type="submit" class="btn-secondary" style="padding:6px 10px;font-size:0.8rem;">＋ Link</button>
+                  </form>
+                </div>
+                <div class="field">
+                  <label for="modalNotesInput">Notas pessoais (sincronizadas automaticamente)</label>
+                  <textarea id="modalNotesInput" placeholder="Escreva suas impressões, citações ou lembretes…">${escapeHtml(book.notes || "")}</textarea>
+                </div>
+              </div>
+
+              <div class="modal-actions">
+                ${sourceLink}
+                ${nextSeriesBtn}
+                ${moreAuthorOnlineBtn}
+                <button type="button" class="modal-action-btn" data-filter-author="${escapeHtml(book.author)}">Filtrar autor</button>
+                ${seriesAction}
+                <button type="button" class="btn-secondary" id="btnEditBookModal" style="margin-left:auto;padding:7px 12px;font-size:0.82rem;">Editar</button>
+                <button type="button" class="btn-danger" id="btnDeleteBookModal" style="padding:7px 12px;font-size:0.82rem;">Excluir</button>
+              </div>
+            </div>
+          </div>`;
+
+        attachImageFallbacks(els.modalBody);
+
+        const statusSel = document.getElementById("modalStatusSelect");
+        statusSel.addEventListener("change", () => {
+          updateBookRecord(book.id, { status: statusSel.value });
+          showToast(`Status alterado para "${statusSel.value}"`);
+        });
+
+        document.getElementById("modalFavToggle").addEventListener("click", () => {
+          const next = !book.favorite;
+          updateBookRecord(book.id, { favorite: next });
+          showToast(next ? "Adicionado aos favoritos" : "Removido dos favoritos");
+        });
+
+        els.modalBody.querySelectorAll("[data-set-rating]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const val = Number(btn.dataset.setRating);
+            updateBookRecord(book.id, { rating: val });
+          });
+        });
+
+        const saveChapterProgress = (nextRead, nextTotal, toastLabel = null) => {
+          const r = parseChapterNumber(nextRead);
+          const t = parseTotalChapters(nextTotal);
+          const patch = { readChapter: r, totalChapters: t };
+          if (r > 0 && book.status === "Quero ler") {
+            patch.status = "Lendo";
+          }
+          updateBookRecord(book.id, patch);
+          showToast(toastLabel || (t > 0 ? `Progresso salvo: Cap. ${r} de ${t}` : `Marcado como lido até o Cap. ${r}`));
+        };
+
+        document.getElementById("modalEnableChapters")?.addEventListener("click", () => {
+          updateBookRecord(book.id, { readChapter: 1, totalChapters: 0 });
+          showToast("Rastreamento de capítulos ativado (Cap. 1).");
+        });
+
+        document.getElementById("modalChapterForm")?.addEventListener("submit", (ev) => {
+          ev.preventDefault();
+          saveChapterProgress(
+            document.getElementById("modalChapRead")?.value,
+            document.getElementById("modalChapTotal")?.value
+          );
+        });
+
+        document.getElementById("modalChapMinus")?.addEventListener("click", () => {
+          const curr = parseChapterNumber(document.getElementById("modalChapRead")?.value);
+          const tot = parseTotalChapters(document.getElementById("modalChapTotal")?.value);
+          saveChapterProgress(Math.max(0, Math.floor(curr) - 1), tot);
+        });
+
+        document.getElementById("modalChapPlus")?.addEventListener("click", () => {
+          const curr = parseChapterNumber(document.getElementById("modalChapRead")?.value);
+          const tot = parseTotalChapters(document.getElementById("modalChapTotal")?.value);
+          saveChapterProgress(Math.floor(curr) + 1, tot);
+        });
+
+        document.getElementById("modalChapCatchUp")?.addEventListener("click", () => {
+          saveChapterProgress(tChap, tChap, `✓ Marcado como lido até o Cap. ${tChap}!`);
+        });
+
+        const addLinkForm = document.getElementById("modalAddLinkForm");
+        const addLinkInput = document.getElementById("modalAddLinkInput");
+        const appendLinks = () => {
+          const incoming = parseCustomLinks(addLinkInput?.value || "");
+          if (!incoming.length) {
+            showToast("Cole um link válido (ex.: https://exemplo.com).");
+            return;
+          }
+          const merged = [...parseCustomLinks(book.customLink)];
+          for (const u of incoming) {
+            if (!merged.includes(u)) merged.push(u);
+          }
+          updateBookRecord(book.id, { customLink: formatCustomLinksText(merged) });
+          showToast(incoming.length > 1 ? `${incoming.length} links adicionados!` : "Link adicionado!");
+        };
+        addLinkForm?.addEventListener("submit", (ev) => { ev.preventDefault(); appendLinks(); });
+        addLinkInput?.addEventListener("paste", () => {
+          setTimeout(() => { if (parseCustomLinks(addLinkInput.value).length > 0) appendLinks(); }, 0);
+        });
+        els.modalBody.querySelectorAll("[data-remove-link]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.removeLink);
+            const next = parseCustomLinks(book.customLink).filter((_, i) => i !== idx);
+            updateBookRecord(book.id, { customLink: formatCustomLinksText(next) });
+            showToast("Link removido.");
+          });
+        });
+
+        let notesTimer = null;
+        const notesEl = document.getElementById("modalNotesInput");
+        const flushNotes = () => {
+          clearTimeout(notesTimer);
+          const current = findBookById(book.id);
+          if (current && current.notes !== notesEl.value) {
+            updateBookRecord(book.id, { notes: notesEl.value });
+          }
+        };
+        notesEl.addEventListener("input", () => {
+          clearTimeout(notesTimer);
+          notesTimer = setTimeout(flushNotes, 450);
+        });
+        notesEl.addEventListener("blur", flushNotes);
+
+        document.getElementById("btnEditBookModal").addEventListener("click", () => {
+          flushNotes();
+          renderBookModalEdit(findBookById(book.id) || book);
+        });
+
+        document.getElementById("btnDeleteBookModal").addEventListener("click", async () => {
+          const ok = await askConfirm({
+            title: "Excluir livro?",
+            message: book.isCustom
+              ? `Remover "${book.title}" permanentemente da sua galeria sincronizada?`
+              : `Ocultar "${book.title}" da sua galeria? (Você pode restaurá-lo depois no menu Nuvem.)`,
+            okLabel: "Excluir",
+          });
+          if (!ok) return;
+          deleteBookRecord(book.id);
+          els.bookModal.close();
+          showToast("Livro removido da galeria");
+        });
+      }
+
+      function renderBookModalEdit(book) {
+        uiState.modalEditMode = true;
+        const statusOpts = STATUS_OPTIONS.map((st) =>
+          `<option value="${escapeHtml(st)}" ${book.status === st ? "selected" : ""}>${escapeHtml(st)}</option>`
+        ).join("");
+        const currentOrigin = originFromBook(book.source, book.contentType);
+
+        els.modalBody.innerHTML = `
+          <div class="modal-pane">
+            <div class="modal-header-row">
+              <h1 class="modal-title" id="modalTitle">${isFanficBook(book) ? "Editar Fanfic" : "Editar Livro"}</h1>
+              <form method="dialog">
+                <button type="submit" class="modal-close-btn" aria-label="Fechar">✕</button>
+              </form>
+            </div>
+            <form id="editBookForm" class="form-grid">
+              <div class="field">
+                <label for="editOrigin">Tipo / Plataforma</label>
+                <select id="editOrigin" name="origin">
+                  <option value="book" ${currentOrigin === "book" ? "selected" : ""}>Livro</option>
+                  <option value="scribblehub" ${currentOrigin === "scribblehub" ? "selected" : ""}>Fanfic · Scribble Hub</option>
+                  <option value="ao3" ${currentOrigin === "ao3" ? "selected" : ""}>Fanfic · AO3</option>
+                  <option value="fanfic" ${currentOrigin === "fanfic" ? "selected" : ""}>Fanfic · Outro</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="editSourceUrl">URL da Obra / Fanfic (Scribble Hub ou AO3)</label>
+                <input id="editSourceUrl" name="sourceUrl" type="url" value="${escapeHtml(book.sourceUrl || "")}" placeholder="https://www.scribblehub.com/series/… ou https://archiveofourown.org/works/…">
+              </div>
+              <div class="field full">
+                <label for="editTitle">Título *</label>
+                <input id="editTitle" name="title" required value="${escapeHtml(book.title)}">
+              </div>
+              <div class="field">
+                <label for="editAuthor">Autor *</label>
+                <input id="editAuthor" name="author" required value="${escapeHtml(book.author)}">
+              </div>
+              <div class="field">
+                <label for="editStatus">Status</label>
+                <select id="editStatus" name="status">${statusOpts}</select>
+              </div>
+              <div class="field">
+                <label for="editSeries">Série / Fandom</label>
+                <input id="editSeries" name="series" value="${escapeHtml(book.series || "")}">
+              </div>
+              <div class="field">
+                <label for="editVolume">Volume</label>
+                <input id="editVolume" name="volume" value="${escapeHtml(book.volume || "")}">
+              </div>
+              <div class="chapter-form-box">
+                <div class="chapter-form-head">
+                  <span>Progresso de Capítulos</span>
+                  <span class="chapter-form-hint">Marque até qual capítulo você já leu</span>
+                </div>
+                <div class="field">
+                  <label for="editReadChapter">Já lido até o capítulo</label>
+                  <input id="editReadChapter" name="readChapter" type="number" min="0" step="any" inputmode="decimal" value="${book.readChapter > 0 ? escapeHtml(book.readChapter) : ""}" placeholder="Ex.: 15">
+                </div>
+                <div class="field">
+                  <label for="editTotalChapters">Total de capítulos (opcional)</label>
+                  <input id="editTotalChapters" name="totalChapters" type="number" min="0" step="1" inputmode="numeric" value="${book.totalChapters > 0 ? escapeHtml(book.totalChapters) : ""}" placeholder="Ex.: 48">
+                </div>
+              </div>
+              <div class="field">
+                <label for="editDateIso">Data</label>
+                <input id="editDateIso" name="dateIso" type="date" value="${escapeHtml(book.dateIso || "")}">
+              </div>
+              <div class="field">
+                <label for="editCover">URL da Capa (HTTPS)</label>
+                <input id="editCover" name="cover" type="url" value="${escapeHtml(book.cover || "")}" placeholder="https://...">
+              </div>
+              <div class="field full">
+                <label for="editCustomLink">Links (um ou mais — viram hiperlinks clicáveis)</label>
+                <textarea id="editCustomLink" name="customLink" style="min-height:60px;" placeholder="https://...">${escapeHtml(book.customLink || "")}</textarea>
+              </div>
+              <div class="modal-actions full" style="grid-column:1 / -1; justify-content:space-between;">
+                <div>
+                  ${!book.isCustom && book.isEdited ? `<button type="button" class="btn-secondary" id="btnRestoreBook">Restaurar original</button>` : ""}
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="btn-secondary" id="btnCancelEdit">Cancelar</button>
+                  <button type="submit" class="btn-primary">Salvar alterações</button>
+                </div>
+              </div>
+            </form>
+          </div>`;
+
+        document.getElementById("editSourceUrl")?.addEventListener("input", (ev) => {
+          const parsed = parseFanficUrlFallback(ev.target.value);
+          if (!parsed) return;
+          const origSel = document.getElementById("editOrigin");
+          if (origSel) origSel.value = parsed.source;
+        });
+
+        document.getElementById("btnCancelEdit").addEventListener("click", () => {
+          renderBookModalView(findBookById(book.id) || book);
+        });
+
+        const restoreBtn = document.getElementById("btnRestoreBook");
+        if (restoreBtn) {
+          restoreBtn.addEventListener("click", () => {
+            restoreBookToBaseline(book.id);
+            renderBookModalView(findBookById(book.id));
+            showToast("Livro restaurado para os dados originais");
+          });
+        }
+
+        document.getElementById("editBookForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const dateIso = String(fd.get("dateIso") || "").trim();
+          const origin = String(fd.get("origin") || "book");
+          const rawUrl = String(fd.get("sourceUrl") || "").trim();
+          const parsedUrl = parseFanficUrlFallback(rawUrl);
+          let source = book.source || "manual";
+          let contentType = "";
+          if (origin === "scribblehub" || origin === "ao3") {
+            source = origin;
+            contentType = "fanfic";
+          } else if (origin === "fanfic") {
+            source = "fanfic";
+            contentType = "fanfic";
+          } else if (source === "scribblehub" || source === "ao3" || source === "fanfic") {
+            source = "manual";
+          }
+          updateBookRecord(book.id, {
+            title: String(fd.get("title") || "").trim(),
+            author: String(fd.get("author") || "").trim(),
+            series: String(fd.get("series") || "").trim() || "Avulso",
+            volume: String(fd.get("volume") || "").trim(),
+            status: String(fd.get("status") || "Devolvido"),
+            dateIso,
+            date: dateIso ? formatIsoToPtDate(dateIso) : book.date,
+            cover: sanitizeCoverUrl(fd.get("cover")),
+            source,
+            sourceUrl: normalizePastedLink(parsedUrl?.sourceUrl || rawUrl),
+            asinIsbn: parsedUrl?.asinIsbn || book.asinIsbn || "",
+            contentType,
+            readChapter: parseChapterNumber(fd.get("readChapter")),
+            totalChapters: parseTotalChapters(fd.get("totalChapters")),
+            customLink: formatCustomLinksText(parseCustomLinks(fd.get("customLink"))),
+          });
+          renderBookModalView(findBookById(book.id));
+          showToast("Alterações salvas");
+        });
+      }
+
+      function openBookModal(bookId) {
+        const book = findBookById(bookId);
+        if (!book) return;
+        uiState.activeModalBookId = book.id;
+        renderBookModalView(book);
+        els.bookModal.showModal();
+      }
+
+      /* ===================== ONLINE DISCOVERY (GOOGLE BOOKS + OPEN LIBRARY) ===================== */
+
+      let discoverState = { mode: "series", series: "", targetVolume: "", author: "", results: [] };
+
+      function normalizeTitleForCompare(title) {
+        return String(title || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9\u00c0-\u024f]+/g, " ").trim();
+      }
+
+      function getNextSeriesVolume(seriesName, booksList) {
+        if (!seriesName || seriesName === "Avulso") return "";
+        let maxVol = 0;
+        for (const b of booksList) {
+          if (b.series && b.series.toLowerCase() === seriesName.toLowerCase()) {
+            const v = parseFloat(String(b.volume || "").replace(",", "."));
+            if (!Number.isNaN(v) && v > maxVol) maxVol = v;
+          }
+        }
+        return maxVol > 0 ? String(Math.floor(maxVol) + 1) : "";
+      }
+
+      function isCandidateInGallery(item) {
+        const all = getAllBooks();
+        const itemTitle = normalizeTitleForCompare(item.title);
+        return all.some((b) => {
+          const bt = normalizeTitleForCompare(b.title);
+          if (itemTitle.length >= 6 && bt.length >= 6 && (bt === itemTitle || bt.includes(itemTitle) || itemTitle.includes(bt))) return true;
+          return false;
+        });
+      }
+
+      function extractVolFromTitle(title) {
+        const m = String(title || "").match(/(?:book|vol\.?|volume|livro|#)\s*(\d+)/i);
+        return m ? m[1] : "";
+      }
+
+      function renderDiscoverExternalLinks(query) {
+        const enc = encodeURIComponent(query);
+        els.discoverExternalLinks.innerHTML = `
+          <a class="sheet-link" style="padding:5px 10px;font-size:0.78rem;" href="https://www.goodreads.com/search?q=${enc}" target="_blank" rel="noopener noreferrer">Goodreads ↗</a>
+          <a class="sheet-link" style="padding:5px 10px;font-size:0.78rem;" href="https://www.amazon.com/s?k=${enc}&i=stripbooks" target="_blank" rel="noopener noreferrer">Amazon ↗</a>
+          <a class="sheet-link" style="padding:5px 10px;font-size:0.78rem;" href="https://www.amazon.com.br/s?k=${enc}&i=stripbooks" target="_blank" rel="noopener noreferrer">Amazon BR ↗</a>`;
+      }
+
+      function renderDiscoverResults() {
+        const list = discoverState.results || [];
+        if (!list.length) {
+          els.discoverResults.innerHTML = "";
+          return;
+        }
+        els.discoverResults.innerHTML = list.map((item, idx) => {
+          const owned = isCandidateInGallery(item);
+          const thumb = item.cover
+            ? `<img class="discover-thumb" src="${escapeHtml(item.cover)}" alt="" referrerpolicy="no-referrer">`
+            : `<div class="discover-thumb-empty">Sem capa</div>`;
+          const actionHtml = owned
+            ? `<span class="discover-tag in-gallery">✓ Já na galeria</span>`
+            : `<button type="button" class="btn-primary" style="padding:6px 12px;font-size:0.8rem;" data-discover-add="${idx}">＋ Adicionar</button>`;
+          return `<div class="discover-card">
+            ${thumb}
+            <div class="discover-meta">
+              <div class="discover-title">${escapeHtml(item.title)}</div>
+              <div class="discover-author">${escapeHtml(item.author || discoverState.author || "Autor não informado")}</div>
+              <div class="discover-tags">
+                ${item.series && item.series !== "Avulso" ? `<span class="discover-tag">${escapeHtml(item.series)}${item.volume ? ` · Vol. ${escapeHtml(item.volume)}` : ""}</span>` : ""}
+                <span class="discover-tag">${escapeHtml(item.source)}</span>
+              </div>
+            </div>
+            <div class="discover-card-actions">${actionHtml}</div>
+          </div>`;
+        }).join("");
+      }
+
+      async function runWebDiscover(query) {
+        renderDiscoverExternalLinks(query);
+        els.btnRunDiscover.disabled = true;
+        els.btnRunDiscover.textContent = "Buscando…";
+        els.discoverStatus.textContent = "Buscando no Google Books e Open Library…";
+        els.discoverResults.innerHTML = "";
+
+        const found = [];
+        const seen = new Set();
+        const pushUnique = (item) => {
+          const k = normalizeTitleForCompare(item.title);
+          if (!k || seen.has(k)) return;
+          seen.add(k);
+          found.push(item);
+        };
+
+        try {
+          const gbQuery = discoverState.mode === "author" && query === discoverState.author
+            ? `inauthor:"${query}"`
+            : query;
+          const gbRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(gbQuery)}&maxResults=15&printType=books`);
+          if (gbRes.ok) {
+            const gbJson = await gbRes.json();
+            for (const v of (gbJson.items || [])) {
+              const info = v.volumeInfo || {};
+              if (!info.title) continue;
+              const rawThumb = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || "";
+              const cover = sanitizeCoverUrl(rawThumb.replace(/^http:/, "https:").replace("&edge=curl", ""));
+              pushUnique({
+                title: info.subtitle ? `${info.title}: ${info.subtitle}` : info.title,
+                author: (info.authors || []).join(", ") || discoverState.author || "",
+                series: discoverState.mode === "series" ? discoverState.series : "Avulso",
+                volume: extractVolFromTitle(`${info.title} ${info.subtitle || ""}`),
+                cover,
+                source: "Google Books",
+              });
+            }
+          }
+        } catch {}
+
+        if (found.length < 6) {
+          try {
+            const olUrl = discoverState.mode === "author" && query === discoverState.author
+              ? `https://openlibrary.org/search.json?author=${encodeURIComponent(query)}&limit=12`
+              : `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12`;
+            const olRes = await fetch(olUrl);
+            if (olRes.ok) {
+              const olJson = await olRes.json();
+              for (const d of (olJson.docs || [])) {
+                if (!d.title) continue;
+                const cover = d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "";
+                pushUnique({
+                  title: d.title,
+                  author: (d.author_name || []).join(", ") || discoverState.author || "",
+                  series: discoverState.mode === "series" ? discoverState.series : "Avulso",
+                  volume: extractVolFromTitle(d.title),
+                  cover,
+                  source: "Open Library",
+                });
+              }
+            }
+          } catch {}
+        }
+
+        discoverState.results = found;
+        renderDiscoverResults();
+        els.btnRunDiscover.disabled = false;
+        els.btnRunDiscover.textContent = "Buscar";
+        els.discoverStatus.textContent = found.length
+          ? `${found.length} livro(s) encontrado(s). Clique em "+ Adicionar" para incluir e sincronizar na nuvem.`
+          : "Nenhum resultado encontrado. Tente refinar o termo ou use os atalhos do Goodreads/Amazon acima.";
+      }
+
+      function openDiscoverSeries(series, vol, author) {
+        const nextVol = vol || getNextSeriesVolume(series, getAllBooks());
+        const primary = String(author || "").split(",")[0].trim();
+        discoverState = { mode: "series", series, targetVolume: nextVol, author: primary, results: [] };
+        els.discoverKicker.textContent = `SÉRIE · ${series.toUpperCase()}`;
+        els.discoverTitle.textContent = nextVol ? `Próximo da série: ${series} (Vol. ${nextVol})` : `Mais livros de ${series}`;
+        const q = nextVol ? `${series} Book ${nextVol} ${primary}`.trim() : `${series} ${primary}`.trim();
+        els.discoverQuery.value = q;
+        if (!els.discoverModal.open) els.discoverModal.showModal();
+        runWebDiscover(q);
+      }
+
+      function openDiscoverAuthor(author) {
+        const primary = String(author || "").split(",")[0].trim();
+        discoverState = { mode: "author", series: "", targetVolume: "", author: primary, results: [] };
+        els.discoverKicker.textContent = "DESCOBRIR POR AUTOR";
+        els.discoverTitle.textContent = `Mais livros de ${primary}`;
+        els.discoverQuery.value = primary;
+        if (!els.discoverModal.open) els.discoverModal.showModal();
+        runWebDiscover(primary);
+      }
+
+      /* ===================== FIREBASE SPARK CLOUD SYNC ===================== */
+
+      function isValidFirebaseConfig(cfg) {
+        return Boolean(cfg && typeof cfg === "object" && cfg.apiKey && cfg.authDomain && cfg.projectId && cfg.appId);
+      }
+
+      function parseFirebaseConfigInput(raw) {
+        const trimmed = String(raw || "").trim();
+        if (!trimmed) return null;
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (isValidFirebaseConfig(parsed)) return parsed;
+        } catch {
+          // Fallback: parse JS object snippet pasted directly from Firebase Console without eval()
+        }
+        const keys = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId", "measurementId"];
+        const extracted = {};
+        for (const k of keys) {
+          const re = new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`);
+          const m = trimmed.match(re);
+          if (m) extracted[k] = m[1].trim();
+        }
+        return isValidFirebaseConfig(extracted) ? extracted : null;
+      }
+
+      function resolveFirebaseConfig() {
+        try {
+          const saved = localStorage.getItem(STORAGE_CONFIG_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (isValidFirebaseConfig(parsed)) {
+              return { config: parsed, source: "localStorage" };
+            }
+          }
+        } catch {
+          // ignore corrupted storage
+        }
+        if (isValidFirebaseConfig(window.GALERIA_FIREBASE_CONFIG)) {
+          return { config: window.GALERIA_FIREBASE_CONFIG, source: "firebase-config.js" };
+        }
+        return { config: null, source: "none" };
+      }
+
+      function setCloudStatus(state, label) {
+        cloud.status = state;
+        els.btnCloudSync.dataset.state = state;
+        els.syncPillLabel.textContent = label;
+      }
+
+      function showCloudFeedback(message, kind = "") {
+        if (!message) {
+          els.cloudFeedback.hidden = true;
+          return;
+        }
+        els.cloudFeedback.hidden = false;
+        els.cloudFeedback.className = `alert-box ${kind}`.trim();
+        els.cloudFeedback.textContent = message;
+      }
+
+      function updateQuotaUI() {
+        const ovCount = Object.values(store.overrides).filter((ov) => ov && !ov.restored).length;
+        const cbCount = Object.values(store.customBooks).filter((b) => b && !b.deleted).length;
+        const ovBytes = utf8ByteLength({ schemaVersion: 1, items: store.overrides });
+        const cbBytes = utf8ByteLength({ schemaVersion: 1, items: store.customBooks });
+        const maxBytes = Math.max(ovBytes, cbBytes);
+        const pct = Math.min(100, Math.round((maxBytes / FIRESTORE_MAX_DOC_BYTES) * 100));
+
+        els.quotaChanges.textContent = `${ovCount} / ${cbCount}`;
+        els.quotaOps.textContent = `${cloud.sessionReads} / ${cloud.sessionWrites}`;
+        els.quotaBytes.textContent = `${(maxBytes / 1024).toFixed(1)} KB`;
+        els.quotaBar.style.width = `${Math.max(pct, maxBytes > 0 ? 2 : 0)}%`;
+        els.quotaBar.style.background = maxBytes > FIRESTORE_SAFE_DOC_BYTES ? "var(--red-ink)" : "var(--accent)";
+
+        if (cloud.lastSyncAt) {
+          const timeStr = new Date(cloud.lastSyncAt).toLocaleTimeString("pt-BR");
+          els.quotaMeta.textContent = `Última sincronização: ${timeStr} · Cache offline IndexedDB ativo · Delta sync (máx. 3 leituras por carga).`;
+        }
+      }
+
+      function updateCloudModalViews() {
+        const isFileProtocol = location.protocol === "file:";
+        els.cloudProtocolWarn.hidden = !isFileProtocol;
+
+        if (!cloud.config) {
+          els.cloudAuthSection.hidden = true;
+          els.cloudConfigSection.hidden = false;
+          els.btnHideConfig.hidden = true;
+          return;
+        }
+
+        els.cloudProjectBadge.textContent = `Projeto: ${cloud.config.projectId}`;
+        els.cloudAuthSection.hidden = false;
+        els.cloudConfigSection.hidden = true;
+        els.btnHideConfig.hidden = false;
+
+        if (cloud.user) {
+          els.signedOutView.hidden = true;
+          els.signedInView.hidden = false;
+          const name = cloud.user.displayName || cloud.user.email?.split("@")[0] || "Usuário";
+          els.userName.textContent = name;
+          els.userEmail.textContent = cloud.user.email || cloud.user.uid;
+          if (cloud.user.photoURL) {
+            els.userAvatar.innerHTML = `<img src="${escapeHtml(cloud.user.photoURL)}" alt="" referrerpolicy="no-referrer">`;
+          } else {
+            els.userAvatar.textContent = name.slice(0, 1).toUpperCase();
+          }
+          updateQuotaUI();
+        } else {
+          els.signedOutView.hidden = false;
+          els.signedInView.hidden = true;
+        }
+      }
+
+      function mergeItemMaps(localMap, remoteMap) {
+        const merged = {};
+        let localWasAhead = false;
+        const keys = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap || {})]);
+
+        for (const k of keys) {
+          const l = localMap?.[k];
+          const r = remoteMap?.[k];
+          if (l && !r) {
+            merged[k] = l;
+            localWasAhead = true;
+          } else if (!l && r) {
+            merged[k] = r;
+          } else {
+            const lt = Number(l.updatedAt || 0);
+            const rt = Number(r.updatedAt || 0);
+            if (lt > rt) {
+              merged[k] = l;
+              localWasAhead = true;
+            } else {
+              merged[k] = r;
+            }
+          }
+        }
+        return { merged, localWasAhead };
+      }
+
+      function stopCloudListeners() {
+        for (const unsub of cloud.unsubs) {
+          try { unsub(); } catch {}
+        }
+        cloud.unsubs = [];
+        for (const k of Object.keys(cloud.writeTimers)) {
+          clearTimeout(cloud.writeTimers[k]);
+          cloud.writeTimers[k] = null;
+        }
+        cloud.remoteReady = { base_catalog: false, overrides: false, custom_books: false, preferences: false };
+      }
+
+      function scheduleCloudWrite(docId, immediate = false) {
+        if (!cloud.user || !cloud.db || !cloud.sdk) return;
+        clearTimeout(cloud.writeTimers[docId]);
+        const delay = immediate ? 0 : 350;
+        cloud.writeTimers[docId] = setTimeout(() => writeDocToFirestore(docId), delay);
+      }
+
+      async function writeDocToFirestore(docId) {
+        if (!cloud.user || !cloud.db || !cloud.sdk) return;
+        const { doc, setDoc, serverTimestamp } = cloud.sdk.firestore;
+        const ref = doc(cloud.db, "users", cloud.user.uid, "library", docId);
+
+        let payload;
+        if (docId === "base_catalog") {
+          payload = { schemaVersion: 1, items: BASE_BOOKS, updatedAt: serverTimestamp() };
+        } else if (docId === "overrides") {
+          payload = { schemaVersion: 1, items: store.overrides, updatedAt: serverTimestamp() };
+        } else if (docId === "custom_books") {
+          payload = { schemaVersion: 1, items: store.customBooks, updatedAt: serverTimestamp() };
+        } else {
+          payload = {
+            schemaVersion: 1,
+            view: store.preferences.view,
+            sort: store.preferences.sort,
+            showAll: store.preferences.showAll,
+            clientUpdatedAt: store.preferences.updatedAt || Date.now(),
+            updatedAt: serverTimestamp(),
+          };
+        }
+
+        const sizeBytes = utf8ByteLength(payload);
+        if (sizeBytes > FIRESTORE_MAX_DOC_BYTES - 16384) {
+          setCloudStatus("error", "Limite 1 MiB excedido");
+          showCloudFeedback("O documento ultrapassou o limite de 1 MiB do Firestore. Exporte um backup JSON e remova notas muito extensas.", "error");
+          return;
+        }
+
+        try {
+          setCloudStatus("syncing", "Sincronizando…");
+          await setDoc(ref, payload);
+          cloud.sessionWrites += 1;
+          cloud.lastSyncAt = Date.now();
+          setCloudStatus(navigator.onLine ? "synced" : "offline", navigator.onLine ? "Nuvem ativa" : "Offline (fila)");
+          updateQuotaUI();
+        } catch (err) {
+          console.error("Erro ao gravar no Firestore:", err);
+          setCloudStatus("error", "Erro na nuvem");
+          showCloudFeedback(`Falha ao sincronizar (${err.code || err.message}). Verifique se as Firestore Rules foram publicadas.`, "error");
+        }
+      }
+
+      function startCloudListeners(user) {
+        stopCloudListeners();
+        const { doc, onSnapshot } = cloud.sdk.firestore;
+        setCloudStatus("syncing", "Sincronizando…");
+
+        const subscribe = (docId, onData) => {
+          const ref = doc(cloud.db, "users", user.uid, "library", docId);
+          const unsub = onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
+            if (!snap.metadata.fromCache) {
+              cloud.sessionReads += 1;
+            }
+            onData(snap);
+            cloud.remoteReady[docId] = true;
+
+            if (snap.metadata.hasPendingWrites) {
+              setCloudStatus("syncing", "Enviando alterações…");
+            } else if (!navigator.onLine || snap.metadata.fromCache) {
+              setCloudStatus("offline", "Offline (cache local)");
+            } else {
+              cloud.lastSyncAt = Date.now();
+              setCloudStatus("synced", "Nuvem ativa");
+            }
+            updateQuotaUI();
+          }, (err) => {
+            console.error(`Erro no listener ${docId}:`, err);
+            setCloudStatus("error", "Erro de permissão");
+            showCloudFeedback(`Erro ao ler Firestore (${err.code || err.message}). Publique firestore.rules no projeto.`, "error");
+          });
+          cloud.unsubs.push(unsub);
+        };
+
+        subscribe("base_catalog", (snap) => {
+          BASE_BOOKS = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : [];
+          persistLocalStore();
+          refreshUI();
+        });
+
+        subscribe("overrides", (snap) => {
+          const remoteItems = snap.exists() ? (snap.data().items || {}) : {};
+          const { merged, localWasAhead } = mergeItemMaps(store.overrides, remoteItems);
+          store.overrides = merged;
+          persistLocalStore();
+          refreshUI();
+          if (localWasAhead && !snap.metadata.hasPendingWrites) {
+            scheduleCloudWrite("overrides");
+          }
+        });
+
+        subscribe("custom_books", (snap) => {
+          const remoteItems = snap.exists() ? (snap.data().items || {}) : {};
+          const { merged, localWasAhead } = mergeItemMaps(store.customBooks, remoteItems);
+          store.customBooks = merged;
+          persistLocalStore();
+          refreshUI();
+          if (localWasAhead && !snap.metadata.hasPendingWrites) {
+            scheduleCloudWrite("custom_books");
+          }
+        });
+
+        subscribe("preferences", (snap) => {
+          if (!snap.exists()) {
+            if (store.preferences.updatedAt > 0) scheduleCloudWrite("preferences");
+            return;
+          }
+          const data = snap.data();
+          const remoteTs = Number(data.clientUpdatedAt || 0);
+          if (remoteTs >= (store.preferences.updatedAt || 0)) {
+            store.preferences = {
+              view: data.view === "series" ? "series" : "gallery",
+              sort: data.sort || "author",
+              showAll: Boolean(data.showAll),
+              updatedAt: remoteTs,
+            };
+            applyPreferencesToUI();
+            persistLocalStore();
+            render();
+          }
+        });
+      }
+
+      async function initFirebase(cfg) {
+        if (!isValidFirebaseConfig(cfg)) {
+          setCloudStatus("local", "Local · Configurar nuvem");
+          updateCloudModalViews();
+          return;
+        }
+        cloud.config = cfg;
+        updateCloudModalViews();
+
+        if (location.protocol === "file:") {
+          setCloudStatus("local", "Local (file://)");
+          return;
+        }
+
+        try {
+          setCloudStatus("syncing", "Conectando Firebase…");
+          const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import(`${base}/firebase-app.js`),
+            import(`${base}/firebase-auth.js`),
+            import(`${base}/firebase-firestore.js`),
+          ]);
+          cloud.sdk = { app: appMod, auth: authMod, firestore: fsMod };
+
+          const existingApps = appMod.getApps();
+          if (existingApps.length > 0) {
+            await Promise.all(existingApps.map((a) => appMod.deleteApp(a)));
+          }
+
+          cloud.app = appMod.initializeApp(cfg);
+          cloud.auth = authMod.getAuth(cloud.app);
+
+          try {
+            cloud.db = fsMod.initializeFirestore(cloud.app, {
+              localCache: fsMod.persistentLocalCache({
+                tabManager: fsMod.persistentMultipleTabManager(),
+              }),
+            });
+          } catch {
+            cloud.db = fsMod.getFirestore(cloud.app);
+          }
+
+          cloud.initialized = true;
+
+          // Complete redirect sign-in if popup was blocked previously
+          authMod.getRedirectResult(cloud.auth).catch((err) => {
+            if (err && err.code !== "auth/no-auth-event") {
+              showCloudFeedback(`Erro no login: ${err.message}`, "error");
+            }
+          });
+
+          authMod.onAuthStateChanged(cloud.auth, (user) => {
+            stopCloudListeners();
+            cloud.user = user || null;
+            showCloudFeedback("");
+            if (user) {
+              store = loadLocalStore(`uid_${user.uid}`);
+              applyPreferencesToUI();
+              updateCloudModalViews();
+              refreshUI();
+              startCloudListeners(user);
+            } else {
+              store = loadLocalStore("guest");
+              applyPreferencesToUI();
+              updateCloudModalViews();
+              refreshUI();
+              setCloudStatus("local", "Entrar para sincronizar");
+            }
+          });
+        } catch (err) {
+          console.error("Falha ao inicializar Firebase:", err);
+          setCloudStatus("offline", "Offline · Modo local");
+          showCloudFeedback(`Não foi possível carregar o SDK do Firebase (${err.message}). O aplicativo continua funcionando em modo local.`, "warn");
+        }
+      }
+
+      function applyPreferencesToUI() {
+        uiState.view = store.preferences.view || "gallery";
+        uiState.sort = store.preferences.sort || "author";
+        uiState.showAll = Boolean(store.preferences.showAll);
+        els.btnGallery.setAttribute("aria-pressed", String(uiState.view === "gallery"));
+        els.btnSeries.setAttribute("aria-pressed", String(uiState.view === "series"));
+        els.sort.value = uiState.sort;
+        els.chipShowAll.setAttribute("aria-pressed", String(uiState.showAll));
+      }
+
+      /* ===================== EVENT WIRING ===================== */
+
+      els.search.addEventListener("input", (e) => { uiState.search = e.target.value; uiState.page = 1; render(); });
+      els.author.addEventListener("change", (e) => { uiState.author = e.target.value; uiState.page = 1; render(); });
+      els.series.addEventListener("change", (e) => { uiState.series = e.target.value; uiState.page = 1; render(); });
+      els.statusFilter.addEventListener("change", (e) => { uiState.status = e.target.value; uiState.page = 1; render(); });
+      els.sort.addEventListener("change", (e) => {
+        uiState.sort = e.target.value;
+        uiState.page = 1;
+        savePreferencesToCloud();
+        render();
+      });
+
+      els.reset.addEventListener("click", () => {
+        uiState.search = "";
+        uiState.author = "";
+        uiState.series = "";
+        uiState.status = "";
+        uiState.sort = "author";
+        uiState.coverFilter = "all";
+        uiState.favoritesOnly = false;
+        uiState.fanficsOnly = false;
+        uiState.page = 1;
+        els.search.value = "";
+        els.author.value = "";
+        els.series.value = "";
+        els.statusFilter.value = "";
+        els.sort.value = "author";
+        updateChipsUI();
+        render();
+      });
+
+      els.btnGallery.addEventListener("click", () => {
+        uiState.view = "gallery";
+        els.btnGallery.setAttribute("aria-pressed", "true");
+        els.btnSeries.setAttribute("aria-pressed", "false");
+        savePreferencesToCloud();
+        render();
+      });
+      els.btnSeries.addEventListener("click", () => {
+        uiState.view = "series";
+        els.btnGallery.setAttribute("aria-pressed", "false");
+        els.btnSeries.setAttribute("aria-pressed", "true");
+        savePreferencesToCloud();
+        render();
+      });
+
+      function updateChipsUI() {
+        els.chipAll.setAttribute("aria-pressed", String(uiState.coverFilter === "all" && !uiState.favoritesOnly && !uiState.fanficsOnly));
+        els.chipFanfics.setAttribute("aria-pressed", String(uiState.fanficsOnly));
+        els.chipFavorites.setAttribute("aria-pressed", String(uiState.favoritesOnly));
+        els.chipWithCover.setAttribute("aria-pressed", String(uiState.coverFilter === "with"));
+        els.chipNoCover.setAttribute("aria-pressed", String(uiState.coverFilter === "without"));
+      }
+
+      els.chipAll.addEventListener("click", () => {
+        uiState.coverFilter = "all";
+        uiState.favoritesOnly = false;
+        uiState.fanficsOnly = false;
+        uiState.page = 1;
+        updateChipsUI();
+        render();
+      });
+      els.chipFanfics.addEventListener("click", () => {
+        uiState.fanficsOnly = !uiState.fanficsOnly;
+        uiState.page = 1;
+        updateChipsUI();
+        render();
+      });
+      els.chipFavorites.addEventListener("click", () => {
+        uiState.favoritesOnly = !uiState.favoritesOnly;
+        uiState.page = 1;
+        updateChipsUI();
+        render();
+      });
+      els.chipWithCover.addEventListener("click", () => {
+        uiState.coverFilter = uiState.coverFilter === "with" ? "all" : "with";
+        uiState.page = 1;
+        updateChipsUI();
+        render();
+      });
+      els.chipNoCover.addEventListener("click", () => {
+        uiState.coverFilter = uiState.coverFilter === "without" ? "all" : "without";
+        uiState.page = 1;
+        updateChipsUI();
+        render();
+      });
+      els.chipShowAll.addEventListener("click", () => {
+        uiState.showAll = !uiState.showAll;
+        els.chipShowAll.setAttribute("aria-pressed", String(uiState.showAll));
+        uiState.page = 1;
+        savePreferencesToCloud();
+        render();
+      });
+
+      els.pagination.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-page]");
+        if (!btn || btn.disabled) return;
+        uiState.page = Number(btn.dataset.page);
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      els.content.addEventListener("click", (e) => {
+        const discSeries = e.target.closest("button[data-discover-series]");
+        if (discSeries) {
+          openDiscoverSeries(discSeries.dataset.discoverSeries, discSeries.dataset.discoverVol, discSeries.dataset.discoverAuthor);
+          return;
+        }
+        const incChapBtn = e.target.closest("button[data-inc-chapter]");
+        if (incChapBtn) {
+          const book = findBookById(incChapBtn.dataset.incChapter);
+          if (book) {
+            const nextRead = Math.floor(parseChapterNumber(book.readChapter)) + 1;
+            const patch = { readChapter: nextRead };
+            if (book.status === "Quero ler") patch.status = "Lendo";
+            updateBookRecord(book.id, patch);
+            const t = parseTotalChapters(book.totalChapters);
+            showToast(t > 0 ? `"${book.title}" · Cap. ${nextRead}/${t}` : `"${book.title}" · Lido até o Cap. ${nextRead}`);
+          }
+          return;
+        }
+        const favBtn = e.target.closest("button[data-toggle-fav]");
+        if (favBtn) {
+          const book = findBookById(favBtn.dataset.toggleFav);
+          if (book) {
+            const next = !book.favorite;
+            updateBookRecord(book.id, { favorite: next });
+            showToast(next ? `"${book.title}" favoritado` : "Removido dos favoritos");
+          }
+          return;
+        }
+        const openBtn = e.target.closest("button[data-open-book]");
+        if (openBtn) {
+          openBookModal(openBtn.dataset.openBook);
+        }
+      });
+
+      els.modalBody.addEventListener("click", (e) => {
+        const discSeries = e.target.closest("[data-discover-series]");
+        if (discSeries) {
+          els.bookModal.close();
+          openDiscoverSeries(discSeries.dataset.discoverSeries, discSeries.dataset.discoverVol, discSeries.dataset.discoverAuthor);
+          return;
+        }
+        const discAuth = e.target.closest("[data-discover-author-online]");
+        if (discAuth) {
+          els.bookModal.close();
+          openDiscoverAuthor(discAuth.dataset.discoverAuthorOnline);
+          return;
+        }
+        const authBtn = e.target.closest("[data-filter-author]");
+        if (authBtn) {
+          uiState.author = authBtn.dataset.filterAuthor;
+          uiState.series = "";
+          uiState.page = 1;
+          els.author.value = uiState.author;
+          els.series.value = "";
+          els.bookModal.close();
+          render();
+          return;
+        }
+        const serBtn = e.target.closest("[data-filter-series]");
+        if (serBtn) {
+          uiState.series = serBtn.dataset.filterSeries;
+          uiState.author = "";
+          uiState.page = 1;
+          els.series.value = uiState.series;
+          els.author.value = "";
+          els.bookModal.close();
+          render();
+        }
+      });
+
+      els.bookModal.addEventListener("close", () => {
+        uiState.activeModalBookId = null;
+        uiState.modalEditMode = false;
+      });
+
+      els.discoverSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = els.discoverQuery.value.trim();
+        if (q) runWebDiscover(q);
+      });
+
+      els.discoverResults.addEventListener("click", (e) => {
+        const addBtn = e.target.closest("button[data-discover-add]");
+        if (!addBtn) return;
+        const item = discoverState.results[Number(addBtn.dataset.discoverAdd)];
+        if (!item) return;
+        createCustomBook({
+          title: item.title,
+          author: item.author || discoverState.author || "Autor desconhecido",
+          series: item.series || (discoverState.mode === "series" ? discoverState.series : "Avulso"),
+          volume: item.volume || "",
+          status: els.discoverDefaultStatus.value || "Quero ler",
+          dateIso: new Date().toISOString().slice(0, 10),
+          cover: item.cover || "",
+          notes: "",
+        });
+        renderDiscoverResults();
+        showToast(cloud.user ? `"${item.title}" adicionado e sincronizado!` : `"${item.title}" adicionado à galeria!`);
+      });
+
+      /* Add Book / Fanfic Modal */
+      function openAddModal(fanficMode = false) {
+        els.addBookForm.reset();
+        document.getElementById("addDateIso").value = new Date().toISOString().slice(0, 10);
+        els.addCoverPreview.textContent = "Sem capa";
+        if (fanficMode) {
+          els.addBookTitle.textContent = "Adicionar Fanfic (Scribble Hub / AO3)";
+          els.addOrigin.value = "scribblehub";
+          els.addStatus.value = "Lendo";
+          els.addUrlHint.textContent = "Cole a URL da fanfic no Scribble Hub ou AO3 e marque até qual capítulo já leu.";
+          els.addUrlHint.className = "fanfic-quick-hint";
+        } else {
+          els.addBookTitle.textContent = "Adicionar Novo Livro";
+          els.addOrigin.value = "book";
+          els.addUrlHint.textContent = "Cole um link do Scribble Hub ou AO3 para detectar automaticamente a plataforma.";
+          els.addUrlHint.className = "fanfic-quick-hint";
+        }
+        els.addBookModal.showModal();
+        if (fanficMode) els.addSourceUrl.focus();
+      }
+
+      els.btnAddBook.addEventListener("click", () => openAddModal(false));
+      els.btnAddFanfic.addEventListener("click", () => openAddModal(true));
+
+      els.addSourceUrl.addEventListener("input", () => {
+        const parsed = parseFanficUrlFallback(els.addSourceUrl.value);
+        if (!parsed) {
+          els.addUrlHint.textContent = "Cole um link do Scribble Hub ou AO3 para detectar automaticamente a plataforma.";
+          els.addUrlHint.className = "fanfic-quick-hint";
+          return;
+        }
+        els.addOrigin.value = parsed.source;
+        if (parsed.title && !els.addTitle.value.trim()) {
+          els.addTitle.value = parsed.title;
+        }
+        els.addUrlHint.textContent = `✓ ${sourceLabel(parsed.source)} detectado${parsed.asinIsbn ? ` (${parsed.asinIsbn})` : ""}${parsed.title ? " · título preenchido da URL" : ""}.`;
+        els.addUrlHint.className = "fanfic-quick-hint ok";
+      });
+
+      els.btnCancelAdd.addEventListener("click", () => els.addBookModal.close());
+
+      els.addCover.addEventListener("input", () => {
+        const clean = sanitizeCoverUrl(els.addCover.value);
+        if (!clean) {
+          els.addCoverPreview.textContent = "Sem capa";
+          return;
+        }
+        els.addCoverPreview.innerHTML = `<img src="${escapeHtml(clean)}" alt="Prévia da capa" referrerpolicy="no-referrer">`;
+        const img = els.addCoverPreview.querySelector("img");
+        img.addEventListener("error", () => { els.addCoverPreview.textContent = "URL inválida"; }, { once: true });
+      });
+
+      els.addBookForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const origin = String(fd.get("origin") || "book");
+        const rawUrl = String(fd.get("sourceUrl") || "").trim();
+        const parsedUrl = parseFanficUrlFallback(rawUrl);
+        let source = "manual";
+        let contentType = "";
+        if (origin === "scribblehub" || origin === "ao3") {
+          source = origin;
+          contentType = "fanfic";
+        } else if (origin === "fanfic") {
+          source = "fanfic";
+          contentType = "fanfic";
+        } else if (parsedUrl) {
+          source = parsedUrl.source;
+          contentType = "fanfic";
+        }
+        createCustomBook({
+          title: fd.get("title"),
+          author: fd.get("author"),
+          series: fd.get("series"),
+          volume: fd.get("volume"),
+          status: fd.get("status"),
+          dateIso: fd.get("dateIso"),
+          cover: fd.get("cover"),
+          source,
+          sourceUrl: parsedUrl?.sourceUrl || rawUrl,
+          asinIsbn: parsedUrl?.asinIsbn || "",
+          contentType,
+          readChapter: fd.get("readChapter"),
+          totalChapters: fd.get("totalChapters"),
+          customLink: fd.get("customLink"),
+          notes: fd.get("notes"),
+        });
+        els.addBookModal.close();
+        const kindWord = contentType === "fanfic" ? "Fanfic adicionada" : "Livro adicionado";
+        showToast(cloud.user ? `${kindWord} e sincronizada na nuvem` : `${kindWord} localmente`);
+      });
+
+      /* Cloud Sync Modal Events */
+      els.btnCloudSync.addEventListener("click", () => {
+        updateCloudModalViews();
+        updateQuotaUI();
+        els.cloudModal.showModal();
+      });
+
+      els.btnEditConfig.addEventListener("click", () => {
+        els.cloudConfigSection.hidden = false;
+        els.configSnippetInput.value = cloud.config ? JSON.stringify(cloud.config, null, 2) : "";
+      });
+
+      els.btnHideConfig.addEventListener("click", () => {
+        els.cloudConfigSection.hidden = true;
+      });
+
+      els.btnSaveConfig.addEventListener("click", async () => {
+        const parsed = parseFirebaseConfigInput(els.configSnippetInput.value);
+        if (!parsed) {
+          showCloudFeedback("Configuração inválida. Inclua pelo menos apiKey, authDomain, projectId e appId.", "error");
+          return;
+        }
+        localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(parsed));
+        showCloudFeedback("Configuração salva! Conectando ao Firebase…", "ok");
+        await initFirebase(parsed);
+      });
+
+      els.btnClearConfig.addEventListener("click", async () => {
+        localStorage.removeItem(STORAGE_CONFIG_KEY);
+        stopCloudListeners();
+        cloud.user = null;
+        const resolved = resolveFirebaseConfig();
+        cloud.config = resolved.config;
+        cloud.configSource = resolved.source;
+        els.configSnippetInput.value = "";
+        showCloudFeedback("Configuração salva removida.", "ok");
+        if (cloud.config) await initFirebase(cloud.config);
+        else {
+          setCloudStatus("local", "Local · Configurar nuvem");
+          updateCloudModalViews();
+        }
+      });
+
+      els.btnSignInGoogle.addEventListener("click", async () => {
+        if (!cloud.initialized) {
+          showCloudFeedback("Firebase não inicializado. Abra via HTTP ou Firebase Hosting.", "warn");
+          return;
+        }
+        const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = cloud.sdk.auth;
+        const provider = new GoogleAuthProvider();
+        try {
+          showCloudFeedback("Abrindo login do Google…");
+          await signInWithPopup(cloud.auth, provider);
+          showToast("Conectado com Google!");
+        } catch (err) {
+          if (err.code === "auth/popup-blocked") {
+            await signInWithRedirect(cloud.auth, provider);
+            return;
+          }
+          showCloudFeedback(`Erro no login Google: ${err.code || err.message}`, "error");
+        }
+      });
+
+      els.emailAuthForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!cloud.initialized) return;
+        const { signInWithEmailAndPassword } = cloud.sdk.auth;
+        try {
+          showCloudFeedback("Entrando…");
+          await signInWithEmailAndPassword(cloud.auth, els.authEmail.value.trim(), els.authPassword.value);
+          showToast("Conectado à nuvem!");
+        } catch (err) {
+          showCloudFeedback(`Falha ao entrar: ${err.code || err.message}`, "error");
+        }
+      });
+
+      els.btnSignUpEmail.addEventListener("click", async () => {
+        if (!cloud.initialized) return;
+        if (!els.emailAuthForm.reportValidity()) return;
+        const { createUserWithEmailAndPassword } = cloud.sdk.auth;
+        try {
+          showCloudFeedback("Criando conta…");
+          await createUserWithEmailAndPassword(cloud.auth, els.authEmail.value.trim(), els.authPassword.value);
+          showToast("Conta criada e sincronização ativada!");
+        } catch (err) {
+          showCloudFeedback(`Não foi possível criar conta: ${err.code || err.message}`, "error");
+        }
+      });
+
+      els.btnResetPassword.addEventListener("click", async () => {
+        if (!cloud.initialized) return;
+        const email = els.authEmail.value.trim();
+        if (!email) {
+          showCloudFeedback("Digite seu e-mail no campo acima para receber o link de redefinição.", "warn");
+          els.authEmail.focus();
+          return;
+        }
+        try {
+          await cloud.sdk.auth.sendPasswordResetEmail(cloud.auth, email);
+          showCloudFeedback("E-mail de redefinição de senha enviado!", "ok");
+        } catch (err) {
+          showCloudFeedback(`Erro ao enviar redefinição: ${err.code || err.message}`, "error");
+        }
+      });
+
+      els.btnForceSync.addEventListener("click", async () => {
+        if (!cloud.user) return;
+        const ops = [
+          writeDocToFirestore("overrides"),
+          writeDocToFirestore("custom_books"),
+          writeDocToFirestore("preferences"),
+        ];
+        if (BASE_BOOKS.length > 0) ops.push(writeDocToFirestore("base_catalog"));
+        await Promise.all(ops);
+        showToast("Sincronização manual concluída");
+      });
+
+      els.btnSignOut.addEventListener("click", async () => {
+        if (!cloud.auth) return;
+        stopCloudListeners();
+        await cloud.sdk.auth.signOut(cloud.auth);
+        showToast("Sessão encerrada (dados locais preservados)");
+      });
+
+      /* Backup Export / Import / Restore */
+      function downloadJson(filename, data) {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      els.btnExportCatalog.addEventListener("click", () => {
+        const books = getAllBooks().map(({ baseId, isCustom, isEdited, ...rest }) => rest);
+        downloadJson(`galeria-livros-${new Date().toISOString().slice(0, 10)}.json`, books);
+        showToast(`Catálogo exportado (${books.length} livros)`);
+      });
+
+      els.btnExportDelta.addEventListener("click", () => {
+        downloadJson(`galeria-alteracoes-${new Date().toISOString().slice(0, 10)}.json`, store);
+        showToast("Backup de alterações exportado");
+      });
+
+      els.btnImportTrigger.addEventListener("click", () => els.importFileInput.click());
+
+      els.importFileInput.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const now = Date.now();
+          if (parsed && parsed.schemaVersion === 1 && parsed.overrides && parsed.customBooks) {
+            store.overrides = mergeItemMaps(store.overrides, parsed.overrides).merged;
+            store.customBooks = mergeItemMaps(store.customBooks, parsed.customBooks).merged;
+          } else if (Array.isArray(parsed)) {
+            const looksLikeBaseCatalog =
+              BASE_BOOKS.length === 0 &&
+              parsed.length >= 20 &&
+              parsed.every((it) => it && typeof it.id === "number" && it.title);
+
+            if (looksLikeBaseCatalog) {
+              BASE_BOOKS = parsed;
+              persistLocalStore();
+              await writeDocToFirestore("base_catalog");
+              refreshUI();
+              showCloudFeedback(`Catálogo importado (${parsed.length} livros)!`, "ok");
+              showToast(`Catálogo importado (${parsed.length} livros)!`);
+              return;
+            }
+
+            const baseIds = new Set(BASE_BOOKS.map((b) => String(b.id)));
+            for (const item of parsed) {
+              if (!item || !item.title) continue;
+              const idKey = String(item.id || "");
+              if (baseIds.has(idKey)) {
+                store.overrides[idKey] = {
+                  ...(store.overrides[idKey] || {}),
+                  title: item.title,
+                  author: item.author || "Autor desconhecido",
+                  series: item.series || "Avulso",
+                  volume: item.volume || "",
+                  date: item.date || "",
+                  dateIso: item.dateIso || "",
+                  status: item.status || "Devolvido",
+                  cover: sanitizeCoverUrl(item.cover),
+                  source: String(item.source || "seed"),
+                  sourceUrl: normalizePastedLink(item.sourceUrl || ""),
+                  asinIsbn: String(item.asinIsbn || ""),
+                  contentType: String(item.contentType || ""),
+                  readChapter: parseChapterNumber(item.readChapter),
+                  totalChapters: parseTotalChapters(item.totalChapters),
+                  favorite: Boolean(item.favorite),
+                  rating: Number(item.rating || 0),
+                  customLink: formatCustomLinksText(parseCustomLinks(item.customLink || "")),
+                  notes: String(item.notes || ""),
+                  deleted: false,
+                  updatedAt: now,
+                };
+              } else {
+                const cid = idKey.startsWith("c_") ? idKey : `c_${now}_${Math.random().toString(36).slice(2, 6)}`;
+                store.customBooks[cid] = {
+                  id: cid,
+                  title: item.title,
+                  author: item.author || "Autor desconhecido",
+                  series: item.series || "Avulso",
+                  volume: item.volume || "",
+                  date: item.date || formatIsoToPtDate(item.dateIso) || "",
+                  dateIso: item.dateIso || "",
+                  status: item.status || "Quero ler",
+                  cover: sanitizeCoverUrl(item.cover),
+                  source: String(item.source || "manual"),
+                  sourceUrl: normalizePastedLink(item.sourceUrl || ""),
+                  asinIsbn: String(item.asinIsbn || ""),
+                  contentType: String(item.contentType || (item.source === "scribblehub" || item.source === "ao3" ? "fanfic" : "")),
+                  readChapter: parseChapterNumber(item.readChapter),
+                  totalChapters: parseTotalChapters(item.totalChapters),
+                  favorite: Boolean(item.favorite),
+                  rating: Number(item.rating || 0),
+                  customLink: formatCustomLinksText(parseCustomLinks(item.customLink || "")),
+                  notes: String(item.notes || ""),
+                  isCustom: true,
+                  deleted: false,
+                  updatedAt: now,
+                };
+              }
+            }
+          } else {
+            throw new Error("Formato JSON não reconhecido.");
+          }
+          persistLocalStore();
+          scheduleCloudWrite("overrides", true);
+          scheduleCloudWrite("custom_books", true);
+          refreshUI();
+          showCloudFeedback("Backup importado e mesclado com sucesso!", "ok");
+          showToast("Backup importado");
+        } catch (err) {
+          showCloudFeedback(`Erro ao importar JSON: ${err.message}`, "error");
+        }
+      });
+
+      els.btnRestoreDeleted.addEventListener("click", async () => {
+        const count = getDeletedBaselineCount();
+        if (count === 0) return;
+        const ok = await askConfirm({
+          title: "Restaurar livros excluídos?",
+          message: `Restaurar ${count} livro(s) original(is) que foram ocultados da galeria?`,
+          okLabel: "Restaurar",
+        });
+        if (!ok) return;
+        const now = Date.now();
+        for (const [k, ov] of Object.entries(store.overrides)) {
+          if (ov && ov.deleted) {
+            store.overrides[k] = { ...ov, deleted: false, updatedAt: now };
+          }
+        }
+        persistLocalStore();
+        scheduleCloudWrite("overrides", true);
+        refreshUI();
+        showToast(`${count} livro(s) restaurado(s)`);
+      });
+
+      window.addEventListener("online", () => {
+        if (cloud.user) setCloudStatus("synced", "Nuvem ativa");
+      });
+      window.addEventListener("offline", () => {
+        if (cloud.user) setCloudStatus("offline", "Offline (cache local)");
+      });
+
+      // Fallback for browsers without <dialog closedby="any"> support (Modern Web Guidance)
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const outside = (e, dialog) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+          let pressedOutside = false;
+          dialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e, dialog); });
+          dialog.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+        }
+      }
+
+      /* ===================== THEME TOGGLE ===================== */
+      (() => {
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const btn = document.getElementById("btnThemeToggle");
+        function getStored() {
+          try {
+            const v = localStorage.getItem("color-scheme");
+            return v === "light" || v === "dark" ? v : null;
+          } catch { return null; }
+        }
+        function apply(v) { if (meta) meta.content = v ?? "light dark"; }
+        btn?.addEventListener("click", () => {
+          const sys = mq.matches ? "dark" : "light";
+          const cur = getStored() ?? sys;
+          const target = cur === "dark" ? "light" : "dark";
+          try {
+            if (target === sys) { localStorage.removeItem("color-scheme"); apply(null); }
+            else { localStorage.setItem("color-scheme", target); apply(target); }
+          } catch { apply(target); }
+        });
+        window.addEventListener("storage", (e) => {
+          if (e.key === "color-scheme") apply(getStored());
+        });
+      })();
+
+      /* ===================== BOOTSTRAP ===================== */
+      applyPreferencesToUI();
+      updateChipsUI();
+      render();
+
+      const resolved = resolveFirebaseConfig();
+      cloud.config = resolved.config;
+      cloud.configSource = resolved.source;
+      initFirebase(cloud.config);
+    })();
+  </script>
+</body>
+</html>

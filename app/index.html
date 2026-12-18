@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5efe6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161311">
+  <script>
+    try {
+      var savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch (e) {}
+  </script>
+  <title>Galeria de Livros Kindle+ — Nuvem &amp; Catálogo</title>
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="brand-kicker" id="statsKicker">CARREGANDO CATÁLOGO…</div>
+        <h1>Galeria de Livros Kindle+</h1>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="theme-toggle-btn" id="btnThemeToggle" title="Alternar tema claro/escuro">
+          <span class="theme-opt-to-dark" aria-hidden="true">🌙</span>
+          <span class="theme-opt-to-dark sr-only">Ativar modo escuro</span>
+          <span class="theme-opt-to-light" aria-hidden="true">☀️</span>
+          <span class="theme-opt-to-light sr-only">Ativar modo claro</span>
+        </button>
+        <button type="button" class="sync-pill" id="btnCloudSync" data-state="local" title="Sincronização na nuvem (Firebase Spark)">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="syncPillLabel">Entrar para sincronizar</span>
+        </button>
+        <button type="button" class="btn-primary" id="btnAddBook">
+          <span aria-hidden="true">＋</span> Adicionar Livro
+        </button>
+        <button type="button" class="btn-fanfic" id="btnAddFanfic" title="Adicionar fanfic do Scribble Hub ou AO3">
+          <span aria-hidden="true">＋</span> Fanfic
+        </button>
+        <div class="segmented" role="group" aria-label="Modo de visualização">
+          <button type="button" id="btnViewGallery" aria-pressed="true">Galeria</button>
+          <button type="button" id="btnViewSeries" aria-pressed="false">Por Série</button>
+        </div>
+        <button type="button" class="sheet-link" id="btnBackup">
+          Backup
+        </button>
+        <button type="button" class="sheet-link update-btn" id="btnCheckUpdate" title="Verificar atualizações no GitHub Releases">
+          <span class="update-dot" id="updateDot" hidden aria-hidden="true"></span>
+          <span id="btnCheckUpdateLabel">v2.3.1</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Filtros da galeria">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input type="search" id="searchInput" placeholder="Buscar por título, autor, série ou notas…" autocomplete="off">
+      </div>
+      <select id="authorFilter" aria-label="Filtrar por autor">
+        <option value="">Todos os Autores</option>
+      </select>
+      <select id="seriesFilter" aria-label="Filtrar por série">
+        <option value="">Todas as Séries</option>
+      </select>
+      <select id="statusFilter" aria-label="Filtrar por status">
+        <option value="">Todos os Status</option>
+        <option value="Devolvido">Devolvido</option>
+        <option value="Lendo">Lendo</option>
+        <option value="Quero ler">Quero ler</option>
+        <option value="Lido">Lido</option>
+        <option value="Emprestado">Emprestado</option>
+        <option value="Comprado">Comprado</option>
+      </select>
+      <select id="sortSelect" aria-label="Ordenar livros">
+        <option value="date_desc">Ordenar: Mais recentes</option>
+        <option value="author">Ordenar: Autor (A–Z)</option>
+        <option value="title">Ordenar: Título (A–Z)</option>
+        <option value="date_asc">Ordenar: Mais antigos</option>
+        <option value="rating_desc">Ordenar: Melhor avaliados</option>
+      </select>
+      <button type="button" class="btn-reset" id="btnReset">Limpar</button>
+    </section>
+
+    <div class="meta-strip">
+      <div id="resultSummary">Carregando livros…</div>
+      <div class="chips" role="group" aria-label="Filtros rápidos">
+        <button type="button" class="chip" id="chipAll" aria-pressed="true">Todos</button>
+        <button type="button" class="chip" id="chipFanfics" aria-pressed="false">Fanfics (0)</button>
+        <button type="button" class="chip" id="chipFavorites" aria-pressed="false">★ Favoritos (0)</button>
+        <button type="button" class="chip" id="chipWithCover" aria-pressed="false">Com capa</button>
+        <button type="button" class="chip" id="chipNoCover" aria-pressed="false">Sem capa</button>
+        <button type="button" class="chip" id="chipShowAll" aria-pressed="false">Mostrar todos</button>
+      </div>
+    </div>
+
+    <main id="contentArea"></main>
+    <nav class="pagination" id="paginationBar" aria-label="Paginação"></nav>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Book Detail Modal -->
+  <dialog id="bookModal" closedby="any" aria-labelledby="modalTitle">
+    <div class="modal-layout" id="modalBody"></div>
+  </dialog>
+
+  <!-- Discover Next in Series / More by Author Modal -->
+  <dialog id="discoverModal" closedby="any" aria-labelledby="discoverTitle">
+    <div class="editor-shell">
+      <div class="modal-header-row">
+        <div>
+          <div class="brand-kicker" id="discoverKicker">DESCOBRIR ONLINE · GOODREADS &amp; AMAZON</div>
+          <h1 class="modal-title" id="discoverTitle">Buscar Próximo Livro</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="modal-close-btn" aria-label="Fechar descoberta">✕</button>
+        </form>
+      </div>
+
+      <section class="lookup-box" aria-label="Opções de busca online">
+        <div class="discover-toolbar">
+          <div class="lookup-sources" role="group" aria-label="Fonte de busca">
+            <button type="button" class="source-pill discover-source-pill" data-discover-source="goodreads" aria-pressed="true">Goodreads</button>
+            <button type="button" class="source-pill discover-source-pill" data-discover-source="amazon" aria-pressed="false">Amazon (.com)</button>
+            <button type="button" class="source-pill discover-source-pill" data-discover-source="amazon_br" aria-pressed="false">Amazon BR</button>
+          </div>
+          <label class="discover-status-pick">
+            <span>Adicionar como:</span>
+            <select id="discoverDefaultStatus">
+              <option value="Quero ler" selected>Quero ler</option>
+              <option value="Lendo">Lendo</option>
+              <option value="Devolvido">Devolvido</option>
+              <option value="Lido">Lido</option>
+              <option value="Comprado">Comprado</option>
+            </select>
+          </label>
+        </div>
+
+        <form id="discoverSearchForm" class="lookup-row">
+          <input
+            type="search"
+            id="discoverQuery"
+            placeholder="Refinar busca (série, volume ou autor)…"
+            autocomplete="off"
+          >
+          <button type="submit" class="btn-primary" id="btnRunDiscover">Buscar</button>
+        </form>
+        <div id="discoverStatus" class="lookup-status" aria-live="polite"></div>
+      </section>
+
+      <div id="discoverResults" class="discover-results"></div>
+    </div>
+  </dialog>
+
+  <!-- Add / Edit Book Modal (with Amazon & Goodreads Rust scraper) -->
+  <dialog id="editorModal" closedby="closerequest" aria-labelledby="editorTitle">
+    <div class="editor-shell">
+      <div class="modal-header-row editor-header">
+        <div>
+          <div class="brand-kicker" id="editorKicker">BUSCA AUTOMÁTICA · GOODREADS, AMAZON, SCRIBBLE HUB &amp; AO3</div>
+          <h1 class="modal-title" id="editorTitle">Adicionar Livro</h1>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnCloseEditor" aria-label="Fechar formulário">✕</button>
+      </div>
+
+      <!-- Lookup panel -->
+      <section class="lookup-box" aria-label="Buscar metadados online">
+        <div class="lookup-sources" role="group" aria-label="Fonte de busca">
+          <button type="button" class="source-pill" data-source="goodreads" aria-pressed="true">Goodreads</button>
+          <button type="button" class="source-pill" data-source="amazon" aria-pressed="false">Amazon (.com)</button>
+          <button type="button" class="source-pill" data-source="amazon_br" aria-pressed="false">Amazon BR</button>
+          <button type="button" class="source-pill source-pill-sh" data-source="scribblehub" aria-pressed="false">Scribble Hub</button>
+          <button type="button" class="source-pill source-pill-ao3" data-source="ao3" aria-pressed="false">AO3</button>
+        </div>
+        <form id="lookupForm" class="lookup-row">
+          <input
+            type="search"
+            id="lookupQuery"
+            placeholder="Título, autor, ASIN/ISBN ou cole URL (Amazon, Goodreads, Scribble Hub, AO3)…"
+            autocomplete="off"
+            autofocus
+          >
+          <button type="submit" class="btn-primary" id="btnRunLookup">Buscar</button>
+        </form>
+        <div id="lookupStatus" class="lookup-status" aria-live="polite"></div>
+        <div id="lookupResults" class="lookup-results" hidden></div>
+      </section>
+
+      <!-- Editable Metadata Form -->
+      <form id="bookForm" class="book-form">
+        <input type="hidden" id="fieldId">
+        <input type="hidden" id="fieldSource">
+        <input type="hidden" id="fieldContentType">
+        <input type="hidden" id="fieldAsinIsbn">
+
+        <div class="form-top-grid">
+          <div class="cover-preview-col">
+            <div class="cover-preview-box" id="coverPreviewBox">
+              <div class="cover-fallback" style="--fallback-bg:#4a2c2a">
+                <div class="cover-fallback-title">Prévia da Capa</div>
+                <div class="cover-fallback-author">Busque ou cole URL</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-fields-col">
+            <label class="field">
+              <span>Título *</span>
+              <input type="text" id="fieldTitle" required placeholder="Nome completo do livro ou fanfic">
+            </label>
+            <label class="field">
+              <span>Autor(es) *</span>
+              <input type="text" id="fieldAuthor" required placeholder="Ex.: Brandon Sanderson ou autor da fanfic">
+            </label>
+            <div class="field-row-2">
+              <label class="field">
+                <span>Série / Fandom</span>
+                <input type="text" id="fieldSeries" placeholder="Avulso ou Fandom" list="seriesDatalist">
+                <datalist id="seriesDatalist"></datalist>
+              </label>
+              <label class="field field-vol">
+                <span>Volume</span>
+                <input type="text" id="fieldVolume" placeholder="Ex.: 1">
+              </label>
+            </div>
+            <div class="field-row-3">
+              <label class="field">
+                <span>Tipo / Plataforma</span>
+                <select id="fieldOrigin">
+                  <option value="book">Livro</option>
+                  <option value="scribblehub">Fanfic · Scribble Hub</option>
+                  <option value="ao3">Fanfic · AO3</option>
+                  <option value="fanfic">Fanfic · Outro</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Data</span>
+                <input type="date" id="fieldDateIso">
+              </label>
+              <label class="field">
+                <span>Status</span>
+                <select id="fieldStatus">
+                  <option value="Lendo">Lendo</option>
+                  <option value="Devolvido">Devolvido</option>
+                  <option value="Quero ler">Quero ler</option>
+                  <option value="Lido">Lido</option>
+                  <option value="Emprestado">Emprestado</option>
+                  <option value="Comprado">Comprado</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="chapter-form-box" id="chapterFormBox">
+          <div class="chapter-form-head">
+            <span>Progresso de Capítulos (Fanfic / Webnovel)</span>
+            <span class="chapter-form-hint">Marque até qual capítulo você já leu</span>
+          </div>
+          <div class="field-row-2 chapter-fields-row">
+            <label class="field">
+              <span>Já lido até o capítulo</span>
+              <input type="number" id="fieldReadChapter" min="0" step="any" inputmode="decimal" placeholder="Ex.: 15">
+            </label>
+            <label class="field">
+              <span>Total de capítulos (opcional)</span>
+              <input type="number" id="fieldTotalChapters" min="0" step="1" inputmode="numeric" placeholder="Ex.: 48">
+            </label>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>URL da Obra / Fanfic (Scribble Hub, AO3, Goodreads ou Amazon)</span>
+          <input type="url" id="fieldSourceUrl" placeholder="https://www.scribblehub.com/series/… ou https://archiveofourown.org/works/…">
+        </label>
+
+        <label class="field">
+          <span>URL da Capa</span>
+          <input type="url" id="fieldCover" placeholder="https://… (preenchido automaticamente pela busca)">
+        </label>
+
+        <label class="field">
+          <span>Links (opcional — um ou mais links, viram hiperlinks clicáveis)</span>
+          <textarea id="fieldCustomLinks" rows="2" placeholder="Cole um ou mais links (https://…) — cada URL vira um hiperlink"></textarea>
+        </label>
+
+        <label class="field">
+          <span>Notas (opcional)</span>
+          <textarea id="fieldNotes" rows="2" placeholder="Observações pessoais sobre o livro…"></textarea>
+        </label>
+
+        <div class="editor-footer">
+          <button type="button" class="btn-secondary" id="btnCancelEditor">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btnSaveBook">Salvar Livro</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Cloud Sync Modal (Firebase Spark — galeria-kplus) -->
+  <dialog id="cloudModal" closedby="any" aria-labelledby="cloudTitle">
+    <div class="backup-shell">
+      <div class="modal-header-row">
+        <div>
+          <div class="brand-kicker">FIREBASE SPARK · PROJETO GALERIA-KPLUS</div>
+          <h1 class="modal-title" id="cloudTitle">Sincronização na Nuvem</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="modal-close-btn" aria-label="Fechar sincronização">✕</button>
+        </form>
+      </div>
+
+      <div id="cloudFeedback" class="cloud-alert" hidden></div>
+
+      <div id="cloudSignedOutView">
+        <p class="backup-desc">
+          Entre com sua conta para sincronizar em tempo real entre <strong>Windows</strong>, <strong>Android</strong> e <strong>Web</strong> (<code>device-streaming-8fc7ea1d.web.app</code>).
+        </p>
+        <form id="cloudAuthForm" class="cloud-form">
+          <label class="field">
+            <span>E-mail</span>
+            <input type="email" id="cloudEmail" required autocomplete="email" placeholder="voce@exemplo.com">
+          </label>
+          <label class="field">
+            <span>Senha</span>
+            <input type="password" id="cloudPassword" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
+          </label>
+          <div class="cloud-actions-row">
+            <button type="submit" class="btn-primary" id="btnCloudSignIn">Entrar</button>
+            <button type="button" class="btn-secondary" id="btnCloudSignUp">Criar conta</button>
+            <button type="button" class="btn-secondary" id="btnCloudResetPwd">Esqueci a senha</button>
+          </div>
+        </form>
+        <p class="cloud-hint">
+          Dica: se você já entrou com Google na versão Web usando este e-mail, clique em <strong>Esqueci a senha</strong> uma vez para definir uma senha e usar exatamente a mesma biblioteca aqui no app.
+        </p>
+      </div>
+
+      <div id="cloudSignedInView" hidden>
+        <div class="cloud-user-bar">
+          <div class="cloud-user-chip">
+            <div class="cloud-avatar" id="cloudAvatar">U</div>
+            <div>
+              <div id="cloudUserEmail" style="font-weight:700;font-size:0.9rem;">—</div>
+              <div style="font-size:0.77rem;color:var(--ink-muted);">Sincronizado · Plano Spark (Gratuito)</div>
+            </div>
+          </div>
+          <div class="cloud-actions-row" style="margin:0;">
+            <button type="button" class="btn-secondary" id="btnForceSync">Sincronizar agora</button>
+            <button type="button" class="btn-danger-ghost" id="btnCloudSignOut">Sair</button>
+          </div>
+        </div>
+
+        <div class="quota-grid">
+          <div class="quota-card">
+            <div class="quota-label">Edições / Novos</div>
+            <div class="quota-val" id="quotaChanges">0 / 0</div>
+          </div>
+          <div class="quota-card">
+            <div class="quota-label">Leituras / Escritas</div>
+            <div class="quota-val" id="quotaOps">0 / 0</div>
+          </div>
+          <div class="quota-card">
+            <div class="quota-label">Uso doc (1 MiB)</div>
+            <div class="quota-val" id="quotaBytes">0 KB</div>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="quotaBar"></div>
+        </div>
+        <div id="quotaMeta" class="cloud-hint">
+          Cache offline IndexedDB ativo · Delta sync (máx. 3 leituras por abertura vs. 50.000/dia do Spark).
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="confirmDeleteModal" closedby="closerequest" aria-labelledby="confirmDeleteTitle">
+    <div class="confirm-shell">
+      <h1 class="modal-title" id="confirmDeleteTitle">Excluir livro?</h1>
+      <p id="confirmDeleteText" class="confirm-text">Esta ação remove o livro do seu catálogo sincronizado.</p>
+      <form method="dialog" class="confirm-actions">
+        <button type="submit" value="cancel" class="btn-secondary" autofocus>Cancelar</button>
+        <button type="submit" value="delete" class="btn-danger">Excluir</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Backup / Transfer Modal -->
+  <dialog id="backupModal" closedby="any" aria-labelledby="backupTitle">
+    <div class="backup-shell">
+      <div class="modal-header-row">
+        <div>
+          <div class="brand-kicker">ARMAZENAMENTO LOCAL &amp; NUVEM</div>
+          <h1 class="modal-title" id="backupTitle">Backup e Portabilidade</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="modal-close-btn" aria-label="Fechar backup">✕</button>
+        </form>
+      </div>
+      <p class="backup-desc">
+        Seus livros ficam salvos no aparelho e sincronizados na nuvem quando conectado. Você também pode exportar ou importar arquivos JSON a qualquer momento.
+      </p>
+      <div class="backup-actions">
+        <button type="button" class="btn-primary" id="btnExportJson">Exportar Biblioteca Completa (.json)</button>
+        <label class="btn-secondary file-btn">
+          Importar e Mesclar (.json)
+          <input type="file" id="inputImportMerge" accept=".json,application/json" hidden>
+        </label>
+        <button type="button" class="btn-secondary" id="btnRestoreDeleted" hidden>Restaurar livros excluídos (0)</button>
+      </div>
+      <div class="backup-divider"></div>
+      <div class="backup-footer">
+        <span id="backupStats" class="backup-stats"></span>
+        <button type="button" class="btn-danger-ghost" id="btnRestoreSeed">Limpar edições locais</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- App Update Modal (GitHub Releases) -->
+  <dialog id="updateModal" closedby="any" aria-labelledby="updateTitle">
+    <div class="backup-shell">
+      <div class="modal-header-row">
+        <div>
+          <div class="brand-kicker">GITHUB RELEASES · KPLUS-GALLERY</div>
+          <h1 class="modal-title" id="updateTitle">Atualização do Aplicativo</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="modal-close-btn" aria-label="Fechar atualizações">✕</button>
+        </form>
+      </div>
+
+      <div class="update-meta-grid">
+        <div class="quota-card">
+          <div class="quota-label">Versão instalada</div>
+          <div class="quota-val" id="updateCurrentVer">—</div>
+        </div>
+        <div class="quota-card">
+          <div class="quota-label">Última no GitHub</div>
+          <div class="quota-val" id="updateLatestVer">—</div>
+        </div>
+        <div class="quota-card">
+          <div class="quota-label">Plataforma</div>
+          <div class="quota-val" id="updatePlatform">—</div>
+        </div>
+      </div>
+
+      <div id="updateStatusBox" class="cloud-alert">Clique em "Verificar novamente" para consultar o GitHub Releases.</div>
+
+      <div id="updateNotesWrap" class="update-notes-wrap" hidden>
+        <div class="update-notes-label">Novidades da versão</div>
+        <pre id="updateNotesBox" class="update-notes-box"></pre>
+      </div>
+
+      <div id="updateAssetInfo" class="backup-stats"></div>
+
+      <div class="cloud-actions-row" style="justify-content:flex-end;">
+        <a class="sheet-link" id="linkUpdateRelease" href="https://github.com/pedrohszuqui/kplus-gallery/releases" target="_blank" rel="noopener noreferrer">Ver no GitHub ↗</a>
+        <button type="button" class="btn-secondary" id="btnRecheckUpdate">Verificar novamente</button>
+        <a class="btn-primary" id="linkDownloadUpdate" href="https://github.com/pedrohszuqui/kplus-gallery/releases" target="_blank" rel="noopener noreferrer" style="text-decoration:none;" hidden>Baixar atualização ↗</a>
+        <button type="button" class="btn-primary" id="btnApplyUpdate" hidden>Atualizar agora</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

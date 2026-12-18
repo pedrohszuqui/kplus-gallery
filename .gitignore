@@ -1,0 +1,35 @@
+# Local private data & legacy exports (never commit)
+/data/
+/index.html
+
+# Node & Vite
+node_modules/
+app/dist/
+*.log
+npm-debug.log*
+
+# Rust / Tauri build outputs
+app/src-tauri/target/
+app/src-tauri/gen/schemas/
+
+# Android generated build artifacts & caches (regenerated via `npx tauri android init`)
+app/src-tauri/gen/android/
+
+# Compiled desktop & mobile release binaries (build locally via Tauri)
+app/releases/
+
+# Firebase CLI local cache & emulators
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
